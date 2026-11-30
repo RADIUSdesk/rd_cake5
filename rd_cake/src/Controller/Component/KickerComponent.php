@@ -33,6 +33,9 @@ class KickerComponent extends Component {
     protected	$typeMtCoa 	    = 'Mikrotik-COA';
     protected	$typeCiscoCoa 	= 'Cisco-COA';
     
+    //-- 30Nov 2026 --
+    protected	$typeBngSoft 	= 'BNGSOFT;
+    
     protected	$node_action_add = 'http://127.0.0.1/cake4/rd_cake/node-actions/add.json';
     protected	$ap_action_add = 'http://127.0.0.1/cake4/rd_cake/ap-actions/add.json';
     
@@ -105,6 +108,7 @@ class KickerComponent extends Component {
      		if(
      		    ($dc->type == $this->typeJuniper)||
      		    ($dc->type == $this->typeMtCoa)||
+     		    ($dc->type == $this->typeBngSoft)||
      		    ($dc->type == $this->typeCiscoCoa)    		
      		){ //SEND IT A POD
      	        $this->sendCoaDisconnect($dc,$ent);
@@ -112,8 +116,7 @@ class KickerComponent extends Component {
      		    		
      		if(($dc->type == $this->typeMtApi)||($dc->type == $this->typeMtRestApi)){ 
      		    $this->kickMikrotikSession($dc,$ent); 		
-     		}
-     		     		     		  		   	
+     		}    		     		     		  		   	
      	}
      	
      	//-- Try the NAS table ----
@@ -139,6 +142,7 @@ class KickerComponent extends Component {
                 if(
                     ($nas->type == $this->typeJuniper)||
                     ($nas->type == $this->typeMtCoa)||
+                    ($dc->type == $this->typeBngSoft)||
                     ($nas->type == $this->typeCiscoCoa)           
                 ){ //SEND IT A POD
          	        $this->sendCoaDisconnect($nas,$ent);

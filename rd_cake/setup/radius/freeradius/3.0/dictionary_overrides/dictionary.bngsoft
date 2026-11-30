@@ -1,0 +1,239 @@
+# BNGSOFT vendor specific dictionary
+# Copyright (C) BNGSOFT ltd.
+#
+# You may freely redistribute and use this software or any part of it in source
+# and/or binary forms, with or without modification for any purposes without
+# limitations, provided that you respect the following statement:
+#
+# This software is provided 'AS IS' without a warranty of any kind, expressed or
+# implied, including, but not limited to, the implied warranty of
+# merchantability and fitness for a particular purpose. In no event shall
+# BNGSOFT ltd. be liable for direct or indirect, incidental, consequential or
+# other damages that may result from the use of this software, including, but
+# not limited to, loss of data, time and (or) profits.
+#
+# $Id: dictionary.bngsoft,v 1.9 2025/12/03 10:20:27 strods Exp $
+#
+# BNGSOFT Attributes
+
+VENDOR          BNGSOFT        61572
+
+BEGIN-VENDOR    BNGSOFT
+
+ATTRIBUTE       Bngsoft-Recv-Limit             1   integer
+ATTRIBUTE       Bngsoft-Xmit-Limit             2   integer
+ATTRIBUTE       Bngsoft-Group                  3   string  
+ATTRIBUTE       Bngsoft-Rate-Limit             8   string
+ATTRIBUTE       Bngsoft-Realm                  9   string
+ATTRIBUTE       Bngsoft-Host-IP                10  ipaddr
+ATTRIBUTE       Bngsoft-Mark-Id                11  string
+ATTRIBUTE       Bngsoft-Advertise-URL          12  string
+ATTRIBUTE       Bngsoft-Advertise-Interval     13  integer
+ATTRIBUTE       Bngsoft-Recv-Limit-Gigawords   14  integer
+ATTRIBUTE       Bngsoft-Xmit-Limit-Gigawords   15  integer
+ATTRIBUTE       Bngsoft-Total-Limit            17  integer
+ATTRIBUTE       Bngsoft-Total-Limit-Gigawords  18  integer
+ATTRIBUTE       Bngsoft-Address-List           19  string
+ATTRIBUTE       Bngsoft-Delegated-IPv6-Pool    22  string
+ATTRIBUTE       Bngsoft-DHCP-Option-Set        23  string
+ATTRIBUTE       Bngsoft-DHCP-Option-Param-STR1 24  string
+ATTRIBUTE       Bngsoft-DHCP-Option-Param-STR2 25  string
+ATTRIBUTE       Bngsoft-Switching-Filter       30  string
+ATTRIBUTE       Bngsoft-CDN1-Limit             40   string
+ATTRIBUTE       Bngsoft-CDN2-Limit             41   string
+ATTRIBUTE       Bngsoft-CDN3-Limit             42   string
+ATTRIBUTE       Bngsoft-CDN4-Limit             43   string
+ATTRIBUTE       Bngsoft-CDN5-Limit             44   string
+ATTRIBUTE       Bngsoft-CDN6-Limit             45   string
+ATTRIBUTE       Bngsoft-CDN7-Limit             46   string
+ATTRIBUTE       Bngsoft-CDN8-Limit             47   string
+ATTRIBUTE       Bngsoft-CDN1-Name              50   string
+ATTRIBUTE       Bngsoft-CDN2-Name              51   string
+ATTRIBUTE       Bngsoft-CDN3-Name              52   string
+ATTRIBUTE       Bngsoft-CDN4-Name              53   string
+ATTRIBUTE       Bngsoft-CDN5-Name              54   string
+ATTRIBUTE       Bngsoft-CDN6-Name              55   string
+ATTRIBUTE       Bngsoft-CDN7-Name              56   string
+ATTRIBUTE       Bngsoft-CDN8-Name              57   string
+ATTRIBUTE	Bngsoft-Timeshift	       58   string
+ATTRIBUTE	Bngsoft-Connlimit	       59   integer
+ATTRIBUTE	Bngsoft-Conn-Count	       60   string
+ATTRIBUTE       L4-Redirect						243 integer
+
+# CDN Traffic Statistics (for accounting) - added 2025-11-27
+# Default (non-CDN) traffic
+ATTRIBUTE       Bngsoft-Default-Input-Octets      98   integer
+ATTRIBUTE       Bngsoft-Default-Output-Octets     99   integer
+ATTRIBUTE       Bngsoft-Default-Input-Gigawords   100  integer
+ATTRIBUTE       Bngsoft-Default-Output-Gigawords  101  integer
+# CDN1 traffic
+ATTRIBUTE       Bngsoft-CDN1-Input-Octets         102  integer
+ATTRIBUTE       Bngsoft-CDN1-Output-Octets        103  integer
+ATTRIBUTE       Bngsoft-CDN1-Input-Gigawords      104  integer
+ATTRIBUTE       Bngsoft-CDN1-Output-Gigawords     105  integer
+# CDN2 traffic
+ATTRIBUTE       Bngsoft-CDN2-Input-Octets         106  integer
+ATTRIBUTE       Bngsoft-CDN2-Output-Octets        107  integer
+ATTRIBUTE       Bngsoft-CDN2-Input-Gigawords      108  integer
+ATTRIBUTE       Bngsoft-CDN2-Output-Gigawords     109  integer
+# CDN3 traffic
+ATTRIBUTE       Bngsoft-CDN3-Input-Octets         110  integer
+ATTRIBUTE       Bngsoft-CDN3-Output-Octets        111  integer
+ATTRIBUTE       Bngsoft-CDN3-Input-Gigawords      112  integer
+ATTRIBUTE       Bngsoft-CDN3-Output-Gigawords     113  integer
+# CDN4 traffic
+ATTRIBUTE       Bngsoft-CDN4-Input-Octets         114  integer
+ATTRIBUTE       Bngsoft-CDN4-Output-Octets        115  integer
+ATTRIBUTE       Bngsoft-CDN4-Input-Gigawords      116  integer
+ATTRIBUTE       Bngsoft-CDN4-Output-Gigawords     117  integer
+# CDN5 traffic
+ATTRIBUTE       Bngsoft-CDN5-Input-Octets         118  integer
+ATTRIBUTE       Bngsoft-CDN5-Output-Octets        119  integer
+ATTRIBUTE       Bngsoft-CDN5-Input-Gigawords      120  integer
+ATTRIBUTE       Bngsoft-CDN5-Output-Gigawords     121  integer
+# CDN6 traffic
+ATTRIBUTE       Bngsoft-CDN6-Input-Octets         122  integer
+ATTRIBUTE       Bngsoft-CDN6-Output-Octets        123  integer
+ATTRIBUTE       Bngsoft-CDN6-Input-Gigawords      124  integer
+ATTRIBUTE       Bngsoft-CDN6-Output-Gigawords     125  integer
+# CDN7 traffic
+ATTRIBUTE       Bngsoft-CDN7-Input-Octets         126  integer
+ATTRIBUTE       Bngsoft-CDN7-Output-Octets        127  integer
+ATTRIBUTE       Bngsoft-CDN7-Input-Gigawords      128  integer
+ATTRIBUTE       Bngsoft-CDN7-Output-Gigawords     129  integer
+# CDN8 traffic
+ATTRIBUTE       Bngsoft-CDN8-Input-Octets         130  integer
+ATTRIBUTE       Bngsoft-CDN8-Output-Octets        131  integer
+ATTRIBUTE       Bngsoft-CDN8-Input-Gigawords      132  integer
+ATTRIBUTE       Bngsoft-CDN8-Output-Gigawords     133  integer
+# Session migration between the BNGs of a cluster (bngsessd 2.0.51)
+# Cluster-Id: the same on every member; in every Access-Request and accounting
+# record while set. Migrated-From: the NAS-IP-Address of the box a session was
+# moved from, only in the first record the new box sends for it.
+ATTRIBUTE       Bngsoft-Cluster-Id                134  string
+ATTRIBUTE       Bngsoft-Migrated-From             135  ipaddr
+
+END-VENDOR      BNGSOFT
+
+#
+# ============================================================================
+# BNGSOFT Attribute Documentation
+# ============================================================================
+#
+# --- Session Speed Limits (Access-Accept) ---
+#
+# Bngsoft-Recv-Limit (1)          Download speed limit in bytes/sec (low 32 bits)
+# Bngsoft-Xmit-Limit (2)          Upload speed limit in bytes/sec (low 32 bits)
+# Bngsoft-Recv-Limit-Gigawords (14)  Download limit high 32 bits (for >4GB/s)
+# Bngsoft-Xmit-Limit-Gigawords (15)  Upload limit high 32 bits (for >4GB/s)
+# Bngsoft-Rate-Limit (8)          Combined speed limit string "UL/DL" format
+#                                 Examples: "102400k/102400k", "100M/100M", "50M/200M", "1G/1G"
+#                                 Units: G (Gbps), M (Mbps), k (kbps), or bytes/sec
+#
+# --- Traffic Quota Limits (Access-Accept) ---
+#
+# Bngsoft-Total-Limit (17)        Total traffic quota in bytes (low 32 bits)
+# Bngsoft-Total-Limit-Gigawords (18)  High 32 bits for >4GB quota
+#
+# --- Session Grouping (Access-Accept) ---
+#
+# Bngsoft-Group (3)               Session group name for aggregation/reporting
+# Bngsoft-Realm (9)               Authentication realm override
+#
+# --- IP Address Management (Access-Accept) ---
+#
+# Bngsoft-Host-IP (10)            Host/gateway IP address to assign
+# Bngsoft-Address-List (19)       Address list/pool name for IP allocation
+# Bngsoft-Delegated-IPv6-Pool (22)  IPv6 prefix delegation pool name
+#
+# --- DHCP Options (Access-Accept, IPoE sessions) ---
+#
+# Bngsoft-DHCP-Option-Set (23)    DHCP option set name to use
+# Bngsoft-DHCP-Option-Param-STR1 (24)  Custom DHCP option parameter 1
+# Bngsoft-DHCP-Option-Param-STR2 (25)  Custom DHCP option parameter 2
+#
+# --- Traffic Classification/Marking (Access-Accept) ---
+#
+# Bngsoft-Mark-Id (11)            Netfilter mark ID for traffic classification
+# Bngsoft-Switching-Filter (30)   Switching/filtering policy name
+#
+# --- Captive Portal/Advertising (Access-Accept) ---
+#
+# Bngsoft-Advertise-URL (12)      Captive portal / advertisement URL
+# Bngsoft-Advertise-Interval (13) Advertisement display interval in seconds
+# L4-Redirect (243)               L4 redirect policy (0=disabled, 1=enabled)
+#
+# --- CDN Speed Limits (Access-Accept, bngxdpd QoS) ---
+#
+# Per-CDN speed limits override default limits for specific traffic classes
+# Format: "UL/DL" same as Bngsoft-Rate-Limit
+# CDN traffic is classified by IP prefixes configured in bngxdpd
+#
+# Bngsoft-CDN1-Limit (40) .. Bngsoft-CDN8-Limit (47)
+#                                 Speed limits for CDN classes 1-8
+# Bngsoft-CDN1-Name (50) .. Bngsoft-CDN8-Name (57)
+#                                 CDN provider names for logging/display
+#
+# --- Time-based Features (Access-Accept, bngxdpd v2.0+) ---
+#
+# Bngsoft-Timeshift (58)          Timeshift schedule for off-peak speed boost
+#                                 Format: "HH:MM-HH:MM=MULT[,HH:MM-HH:MM=MULT]..."
+#                                 Example: "00:00-08:00=2.0,22:00-24:00=1.5"
+#                                 MULT is percentage (1.0=normal, 2.0=2x speed)
+#
+# --- Connection Limiting (Access-Accept/CoA, bngxdpd v2.2+) ---
+#
+# Bngsoft-Connlimit (59)          Max NEW TCP connections per second per session (N).
+#                                 It is a RATE limit, NOT a cap on concurrent connections;
+#                                 UDP is not counted.
+#                                 Exceeded = more than N new TCP SYNs in any 1 s, or a 10 s
+#                                 average above 2N/3 (bngxdpd evaluates every 5 s, so
+#                                 detection lags up to ~5 s; clears ~10 s after the rate falls).
+#                                 Action is bngxdpd.json connrate.action (per box):
+#                                 log (default: logged/flagged only) | flag | throttle |
+#                                 drop (new SYNs dropped in XDP while exceeded).
+#                                 0 = no limit (default)
+#
+# --- Connection Statistics (Accounting, bngxdpd v2.5+) ---
+#
+# Bngsoft-Conn-Count (60)         Connection rate statistics (Interim-Update)
+#                                 Format: "rate_1s,avg_10s,avg_60s,max_1s_10"
+#                                 Example: "5,3,2,12" means:
+#                                   - Current 1s rate: 5 conn/sec
+#                                   - 10-second average: 3 conn/sec
+#                                   - 60-second average: 2 conn/sec
+#                                   - Max 1s rate in last 10s: 12 conn/sec
+#                                 Requires: acct-conn-count=1 in [radius] section
+#
+# --- CDN Traffic Statistics (Accounting, bngxdpd v2.0+) ---
+#
+# Per-CDN traffic counters sent in Accounting Interim-Update/Stop
+# Input = Download (to customer), Output = Upload (from customer)
+# Octets = low 32 bits, Gigawords = high 32 bits (for >4GB)
+#
+# Bngsoft-Default-Input-Octets (98)   Non-CDN download bytes (low 32)
+# Bngsoft-Default-Output-Octets (99)  Non-CDN upload bytes (low 32)
+# Bngsoft-Default-Input-Gigawords (100)   Non-CDN download (high 32)
+# Bngsoft-Default-Output-Gigawords (101)  Non-CDN upload (high 32)
+#
+# Bngsoft-CDN[1-8]-Input-Octets (102,106,110,114,118,122,126,130)
+#                                 CDN download bytes per class (low 32)
+# Bngsoft-CDN[1-8]-Output-Octets (103,107,111,115,119,123,127,131)
+#                                 CDN upload bytes per class (low 32)
+# Bngsoft-CDN[1-8]-Input-Gigawords (104,108,112,116,120,124,128,132)
+#                                 CDN download bytes per class (high 32)
+# Bngsoft-CDN[1-8]-Output-Gigawords (105,109,113,117,121,125,129,133)
+#                                 CDN upload bytes per class (high 32)
+#
+# Requires: acct-cdn-stats=1 in bng config radius section
+#
+# ============================================================================
+# Configuration Examples (bng config radius section)
+# ============================================================================
+#
+# [radius]
+# acct-cdn-stats=1        # Enable per-CDN traffic stats in accounting
+# acct-conn-count=1       # Enable connection rate stats in accounting
+# acct-use-charged=1      # Use eBPF charged counters (excludes zero-rated)
+#
+# ============================================================================

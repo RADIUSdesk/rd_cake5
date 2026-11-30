@@ -547,7 +547,48 @@ sub formulate_reply{
     my $down_value = $RAD_CONFIG{'Rd-Fup-Bw-Down'};
     my $up_suffix  = "";
     my $down_suffix = "";
+
+    #Send this one regardless (The NAS should ignore it if not used by it)
+    $RAD_REPLY{'WISPr-Bandwidth-Max-Up'}  = int($up_value);
+    $RAD_REPLY{'WISPr-Bandwidth-Max-Down'} = int($down_value);
+
+
+    #-- Up and down value with suffix --
+    if(($up_value / 1024)>=1){
+        $up_suffix  = "k";
+        $up_value   = $up_value / 1024;
+    }
+
+    if(($up_value / 1024)>=1){
+        $up_suffix  = "M";
+        $up_value   = $up_value / 1024;
+    }
+
+    if(($up_value / 1024)>=1){
+        $up_suffix  = "G";
+        $up_value   = $up_value / 1024;
+    }
+
+    $up_value = int($up_value);
+
+    if(($down_value / 1024)>=1){
+        $down_suffix  = "k";
+        $down_value   = $down_value / 1024;
+    }
+
+    if(($down_value / 1024)>=1){
+        $down_suffix  = "M";
+        $down_value   = $down_value / 1024;
+    }
+
+    if(($down_value / 1024)>=1){
+        $down_suffix  = "G";
+        $down_value   = $down_value / 1024;
+    }
+
+    $down_value = int($down_value);
     
+
     #Check if we are testing auth using the GUI - Then we send everything
     my $full_reply = 0; #Default = not full reply
     
@@ -606,35 +647,10 @@ sub formulate_reply{
         $component_id = $row->{'id'};        
     }
     
-    #Send this one regardless (The NAS should ignore it if not used by it)
-    $RAD_REPLY{'WISPr-Bandwidth-Max-Up'}  = int($up_value / 1024);
-    $RAD_REPLY{'WISPr-Bandwidth-Max-Down'} = int($down_value / 1024);
-
-
     #FOR Mikrotik devices FIXME Add support for IP Pools
     #Accel act as Mikrotik. (Change here if you want them to act like Cisco)
     if(($client_type eq 'Mikrotik-API') or ($client_type eq 'Accel-On-RADIUSdesk') or $full_reply){
-        if(($up_value / 1024)>=1){
-            $up_suffix  = "k";
-            $up_value   = $up_value / 1024;
-        }
-        if(($up_value / 1024)>=1){
-            $up_suffix  = "M";
-            $up_value   = $up_value / 1024;
-        }
-        $up_value = int($up_value);
-
-        if(($down_value / 1024)>=1){
-            $down_suffix  = "k";
-            $down_value   = $down_value / 1024;
-        }
-
-        if(($down_value / 1024)>=1){
-            $down_suffix  = "M";
-            $down_value   = $down_value / 1024;
-        }
-        $down_value = int($down_value);
-        
+       
         $RAD_REPLY{'Mikrotik-Rate-Limit'} = "$up_value$up_suffix/$down_value$down_suffix";
         if($RAD_CONFIG{'Rd-Fup-Burst-Limit'}){        
             #20M Down 5M Up Burst 40M Down for 10s
@@ -647,42 +663,26 @@ sub formulate_reply{
             my $burts_time = $RAD_CONFIG{'Rd-Fup-Burst-Time'};
             $RAD_REPLY{'Mikrotik-Rate-Limit'} = "$up_value$up_suffix/$down_value$down_suffix $burst_up$up_suffix/$burst_down$up_suffix $burst_up_th$up_suffix/$burst_down_th$up_suffix $burts_time/$burts_time";
         }       
-    }
-    
+    }   
+
     #Add support for Juniper hardware   
     if(($client_type eq 'Juniper')or $full_reply){
-        if(($up_value / 1024)>=1){
-            $up_suffix  = "k";
-            $up_value   = $up_value / 1024;
-        }
-        if(($up_value / 1024)>=1){
-            $up_suffix  = "m";
-            $up_value   = $up_value / 1024;
-        }
-        $up_value = int($up_value);
-
-        if(($down_value / 1024)>=1){
-            $down_suffix  = "k";
-            $down_value   = $down_value / 1024;
-        }
-
-        if(($down_value / 1024)>=1){
-            $down_suffix  = "m";
-            $down_value   = $down_value / 1024;
-        }
-        $down_value = int($down_value);
+   
+        my $j_up_suffix      = lc($up_suffix);
+        my $j_down_suffix    = lc($down_suffix);
         
-        $up_suffix = lc($up_suffix);
-        $down_suffix = lc($down_suffix);
-        
-        $RAD_REPLY{'ERX-Service-Activate:1'} = "DYNAMIC_SVC($up_value$up_suffix,$down_value$down_suffix)";
+        $RAD_REPLY{'ERX-Service-Activate:1'} = "DYNAMIC_SVC($up_value$j_up_suffix,$down_value$j_down_suffix)";
 
 	    #These two goes together for IP POOLS
         $RAD_REPLY{'ERX-Virtual-Router-Name'} = "default:PPPoE-INSIDE";
 	    $RAD_REPLY{'Framed-Pool'} = "SWIMMING-POOL-500";
         $RAD_REPLY{'Framed-IP-Netmask'} = "255.255.255.255";
     }
-    
+
+    # Nov 2026 - Add support for BNGSOFT
+    if(($client_type eq 'BNGSOFT')or $full_reply){      
+        $RAD_REPLY{'Bngsoft-Rate-Limit'} = "$up_value$up_suffix/$down_value$down_suffix";
+    }    
        
     if($row){ 
         

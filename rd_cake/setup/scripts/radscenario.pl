@@ -106,8 +106,7 @@ my $calling_station = "AA-AA-AA-AA-AA-AA"; #"Calling-Station-Id =
 my $called_station  = "BB-BB-BB-BB-BB-BB"; #Called-Station-Id = 
 
 
-
-my @scenario_string = ("auth User-Name=$username User-Password=$password Called-Station-Id=$called_station Calling-Station-Id=$calling_station");
+my @scenario_string = ("auth User-Name=$username User-Password=$password NAS-IP-Address=127.0.0.1 Called-Station-Id=$called_station Calling-Station-Id=$calling_station");
 
 if($disconn_flag){
 

@@ -55,3 +55,6 @@ $INCLUDE /usr/share/freeradius/dictionary
 
 $INCLUDE  /etc/freeradius/3.0/dictionary_overrides/dictionary.radiusdesk
 $INCLUDE  /etc/freeradius/3.0/dictionary_overrides/dictionary.accel
+
+#Nov 2026 Add support for BNGSOFT
+$INCLUDE  /etc/freeradius/3.0/dictionary_overrides/dictionary.bngsoft

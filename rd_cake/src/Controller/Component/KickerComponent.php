@@ -12,6 +12,7 @@ use Cake\Controller\Component;
 use Cake\Core\Configure;
 use Cake\ORM\TableRegistry;
 use Cake\Http\Client;
+use Cake\Log\Log;
 
 
 class KickerComponent extends Component {
@@ -34,12 +35,23 @@ class KickerComponent extends Component {
     protected	$typeCiscoCoa 	= 'Cisco-COA';
     
     //-- 30Nov 2026 --
-    protected	$typeBngSoft 	= 'BNGSOFT;
+    protected	$typeBngSoft 	= 'BNGSOFT';
     
     protected	$node_action_add = 'http://127.0.0.1/cake4/rd_cake/node-actions/add.json';
     protected	$ap_action_add = 'http://127.0.0.1/cake4/rd_cake/ap-actions/add.json';
     
    	protected array $components = ['MikrotikApi','MikrotikRestApi'];
+   	
+   	protected $DynamicClients;
+    protected $DynamicClientSettings;
+    protected $Nas;
+    protected $NaSettings;
+    protected $MeshExitCaptivePortals;
+    protected $MeshExits;
+    protected $Nodes;
+    protected $NodeActions;
+    protected $AccelServers;
+    protected $AccelSessions;
     
     public function initialize(array $config):void{
 
@@ -61,6 +73,8 @@ class KickerComponent extends Component {
         $nasidentifier  = $ent->nasidentifier;
         $radacctid      = $ent->radacctid;
 	    $nasipaddress   = $ent->nasipaddress;
+	    
+	    Log::debug("Kicker Called $nasidentifier $radacctid $nasipaddress");
                 
      	//First we try to locate the client under dynamic_clients
      	$dc = $this->DynamicClients->find()
@@ -130,7 +144,9 @@ class KickerComponent extends Component {
      	if((strlen($nasidentifier) > 1)&&(strlen($nasipaddress) > 1)){
      	    $nasWhere = ['OR' => ['Nas.nasidentifier' => $nasidentifier,'Nas.nasname' => $nasipaddress]];
      	}
-
+     	
+     	Log::debug("NAS Where ". json_encode($nasWhere, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+     	
      	if($nasWhere){
          	$nas = $this->Nas->find()
          		->where($nasWhere)
@@ -142,7 +158,7 @@ class KickerComponent extends Component {
                 if(
                     ($nas->type == $this->typeJuniper)||
                     ($nas->type == $this->typeMtCoa)||
-                    ($dc->type == $this->typeBngSoft)||
+                    ($nas->type == $this->typeBngSoft)||
                     ($nas->type == $this->typeCiscoCoa)           
                 ){ //SEND IT A POD
          	        $this->sendCoaDisconnect($nas,$ent);
@@ -266,7 +282,9 @@ class KickerComponent extends Component {
             $framed     = $ent->framedipaddress;
             $attributes = $attributes.",Framed-IP-Address=$framed";      
 	    }
-	    	    	    
+	         
+        Log::debug("echo \"$attributes\" |radclient -c 1 -n 3 -r 3 -t 3 -x $fwd_ip:$port disconnect $secret");
+ 	    
         shell_exec("echo \"$attributes\" |radclient -c 1 -n 3 -r 3 -t 3 -x $fwd_ip:$port disconnect $secret");
     } 
          

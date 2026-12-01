@@ -54,7 +54,6 @@ class RadacctsController extends AppController {
     protected VouchersTable $Vouchers;
     
     protected StationsTable $Stations;
-    protected StationsAliasesTable $StationAliasess;
     
     protected $flagAfter    = 7; //Flag active entries that have not been updated after this many hours - Also set it the RadiusDesk config file here only a fallback if not in config file
     
@@ -71,7 +70,7 @@ class RadacctsController extends AppController {
         $this->Radchecks    = $this->fetchTable('Radchecks');
         $this->Realms       = $this->fetchTable('Realms');
         $this->MacUsages    = $this->fetchTable('MacUsages');
-        $this->DynamicClients    = $this->fetchTable('DynamicClients');
+        $this->DynamicClients    = $this->fetchTable('DynamicClients');      
         
         $this->loadComponent('GridButtonsRba');
         $this->loadComponent('Aa');
@@ -504,8 +503,8 @@ class RadacctsController extends AppController {
         $station_alias = [];
         if($total > 0){
         
-            $this->StationAliases = $this->fetchTable('StationAliases');
-            $aliases = $this->StationAliases->find()
+            $stationAliases = $this->fetchTable('StationAliases');
+            $aliases = $stationAliases->find()
                 ->where([
                     'StationAliases.cloud_id' => $cloud_id
                 ])

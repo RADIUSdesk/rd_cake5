@@ -31,7 +31,7 @@ use DBI;
 use Data::Dumper;
 use DateTime;
 
-use vars qw(%RAD_REQUEST %RAD_CHECK %RAD_REPLY %RAD_CONFIG $dbh %conf $dbh $stmt_fup_comps $stmt_data_used $conn_valid %comp_limits $default_tz $return $client_type $stmt_fnd_appl $stmt_add_appl $stmt_upd_appl $stmt_bc_start $stmt_nas_type $stmt_del_appl);
+use vars qw(%RAD_REQUEST %RAD_CHECK %RAD_REPLY %RAD_CONFIG $dbh %conf $dbh $stmt_fup_comps $stmt_data_used $conn_valid %comp_limits $default_tz $return $client_type $stmt_fnd_appl $stmt_add_appl $stmt_upd_appl $stmt_bc_start $stmt_dynamic_client_type $stmt_nas_type $stmt_del_appl);
 
 # This is hash wich hold original request from radius
 #my %RAD_REQUEST;
@@ -158,9 +158,14 @@ sub _prepare_statements {
         SELECT extra_value FROM permanent_users WHERE username=? AND extra_name='BCStartDay'
     });
 
-    $stmt_nas_type = $dbh->prepare(q{
+    $stmt_dynamic_client_type = $dbh->prepare(q{
         SELECT type FROM dynamic_clients WHERE nasidentifier=?
     });
+
+    $stmt_nas_type = $dbh->prepare(q{
+        SELECT type FROM nas WHERE nasname=?
+    });
+
 }
 
 sub CLONE {
@@ -588,26 +593,31 @@ sub formulate_reply{
 
     $down_value = int($down_value);
     
+    #Check if we can find the type
+    if (defined $RAD_REQUEST{'NAS-Identifier'} && length $RAD_REQUEST{'NAS-Identifier'} > 0) {
+        _ensure_dbh() or return RLM_MODULE_FAIL;
+        $stmt_dynamic_client_type->execute($RAD_REQUEST{'NAS-Identifier'});
+        my $r_dynamic_client_type = $stmt_dynamic_client_type->fetchrow_hashref();
+        if($r_dynamic_client_type){
+            $client_type = $r_dynamic_client_type->{'type'};
+        }   
+    }
 
     #Check if we are testing auth using the GUI - Then we send everything
     my $full_reply = 0; #Default = not full reply
-    
+   
     if (defined $RAD_REQUEST{'NAS-IP-Address'} && length $RAD_REQUEST{'NAS-IP-Address'} > 0) {
         if($RAD_REQUEST{'NAS-IP-Address'} eq '127.0.0.1'){
             $full_reply = 1; 
         }
-    }
-    
-    #Check if we can find the type
-    if (defined $RAD_REQUEST{'NAS-Identifier'} && length $RAD_REQUEST{'NAS-Identifier'} > 0) {
-        _ensure_dbh() or return RLM_MODULE_FAIL;
-        $stmt_nas_type->execute($RAD_REQUEST{'NAS-Identifier'});
+        # Get the type from NAS table (if present)
+        $stmt_nas_type->execute($RAD_REQUEST{'NAS-IP-Address'});
         my $r_nas_type = $stmt_nas_type->fetchrow_hashref();
         if($r_nas_type){
             $client_type = $r_nas_type->{'type'};
-        }   
+        }
     }
-    
+       
     #If there is no personal VLAN and there is a VLAN defined; assign it 
     if(!defined $RAD_REPLY{'Tunnel-Private-Group-ID'} && $RAD_CONFIG{'Rd-Fup-Vlan'}){
         $RAD_REPLY{'Tunnel-Medium-Type'} = 'IEEE-802';

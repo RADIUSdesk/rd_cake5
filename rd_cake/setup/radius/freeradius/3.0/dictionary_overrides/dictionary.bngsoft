@@ -12,7 +12,7 @@
 # other damages that may result from the use of this software, including, but
 # not limited to, loss of data, time and (or) profits.
 #
-# $Id: dictionary.bngsoft,v 1.9 2025/12/03 10:20:27 strods Exp $
+# $Id: dictionary.bngsoft,v 2.0 2026/12/01 10:05:27 strods Exp $
 #
 # BNGSOFT Attributes
 
@@ -112,6 +112,14 @@ ATTRIBUTE       Bngsoft-CDN8-Output-Gigawords     133  integer
 # moved from, only in the first record the new box sends for it.
 ATTRIBUTE       Bngsoft-Cluster-Id                134  string
 ATTRIBUTE       Bngsoft-Migrated-From             135  ipaddr
+# RADIUS-down fallback (bngsessd 2.0.74). Fallback: the session was admitted
+# by the BNG while no auth server answered. 1 = with the fallback rate,
+# 2 = in the walled garden. Sent in the recovery Access-Request of such a
+# session and in its late Acct-Start (and in the Start/Stop pair of one that
+# ended before RADIUS came back). Never sent for a normal login.
+ATTRIBUTE       Bngsoft-Fallback                  136  integer
+VALUE           Bngsoft-Fallback  Active          1
+VALUE           Bngsoft-Fallback  Inactive        2
 
 END-VENDOR      BNGSOFT
 
@@ -128,7 +136,8 @@ END-VENDOR      BNGSOFT
 # Bngsoft-Xmit-Limit-Gigawords (15)  Upload limit high 32 bits (for >4GB/s)
 # Bngsoft-Rate-Limit (8)          Combined speed limit string "UL/DL" format
 #                                 Examples: "102400k/102400k", "100M/100M", "50M/200M", "1G/1G"
-#                                 Units: G (Gbps), M (Mbps), k (kbps), or bytes/sec
+#                                 Units: G (Gbps), M (Mbps), k (kbps). Always send a unit:
+#                                 a bare number is read as kbps
 #
 # --- Traffic Quota Limits (Access-Accept) ---
 #
@@ -208,13 +217,14 @@ END-VENDOR      BNGSOFT
 # --- CDN Traffic Statistics (Accounting, bngxdpd v2.0+) ---
 #
 # Per-CDN traffic counters sent in Accounting Interim-Update/Stop
-# Input = Download (to customer), Output = Upload (from customer)
+# Input = Upload (from customer), Output = Download (to customer),
+# the same orientation as Acct-Input/Output-Octets
 # Octets = low 32 bits, Gigawords = high 32 bits (for >4GB)
 #
-# Bngsoft-Default-Input-Octets (98)   Non-CDN download bytes (low 32)
-# Bngsoft-Default-Output-Octets (99)  Non-CDN upload bytes (low 32)
-# Bngsoft-Default-Input-Gigawords (100)   Non-CDN download (high 32)
-# Bngsoft-Default-Output-Gigawords (101)  Non-CDN upload (high 32)
+# Bngsoft-Default-Input-Octets (98)   Non-CDN upload bytes (low 32)
+# Bngsoft-Default-Output-Octets (99)  Non-CDN download bytes (low 32)
+# Bngsoft-Default-Input-Gigawords (100)   Non-CDN upload (high 32)
+# Bngsoft-Default-Output-Gigawords (101)  Non-CDN download (high 32)
 #
 # Bngsoft-CDN[1-8]-Input-Octets (102,106,110,114,118,122,126,130)
 #                                 CDN download bytes per class (low 32)

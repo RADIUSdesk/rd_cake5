@@ -22,7 +22,7 @@ class ScheduleComponent extends Component {
   	public function getSchedule($span = 30){
   	
   		$start_time = DateTime::now()->startOfDay();
-        $end_time   = $start_time->addDay();   
+        $end_time   = $start_time->addDays(1);   
         $items		= [];
         $counter	= 0;
         

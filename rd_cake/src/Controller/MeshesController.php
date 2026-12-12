@@ -1998,7 +1998,9 @@ class MeshesController extends AppController{
                 'ip'            => $m->ip,
                 'wbw_active'    => $wbw_active,
                 'qmi_active'	=> $qmi_active,
-                'mwan_active'   => $mwan_active
+                'mwan_active'   => $mwan_active,
+                'reboot_flag'   => (bool)$m->reboot_flag,   //Restart pending until the next heartbeat
+                'gateway'       => (($m->gateway == 'lan')||($m->gateway == '3g')||($m->gateway == 'wifi')) ? 'yes' : 'no'
             ));
         }
         //___ FINAL PART ___

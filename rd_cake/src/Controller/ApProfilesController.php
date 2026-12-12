@@ -3178,6 +3178,55 @@ class ApProfilesController extends AppController {
         $this->viewBuilder()->setOption('serialize', true);      
     }
     
+    //=== AP positions on the map (as MeshesController::mapNodeSave / mapNodeDelete for nodes) ===
+    public function mapApSave(){
+        $this->_mapApPosition(true);
+    }
+
+    public function mapApDelete(){
+        $this->_mapApPosition(false);
+    }
+
+    private function _mapApPosition($place){
+
+        $user = $this->_ap_right_check();
+        if(!$user){
+            return;
+        }
+
+        $req_q      = $this->request->getQuery();
+        $cloud_id   = $req_q['cloud_id'] ?? null;
+        $lat        = $req_q['lat'] ?? null;
+        $lng        = $req_q['lng'] ?? null;
+
+        if($place && (!is_numeric($lat) || !is_numeric($lng) || abs($lat) > 90 || abs($lng) > 180)){
+            $this->set(['success' => false, 'message' => __('A position needs a valid lat and lng')]);
+            $this->viewBuilder()->setOption('serialize', true);
+            return;
+        }
+
+        $this->Aps  = $this->fetchTable('Aps');
+        $ent        = null;
+        if(isset($req_q['id'])){
+            //Only an AP of an AP profile in the selected cloud
+            $ent = $this->Aps->find()
+                ->contain(['ApProfiles'])
+                ->where(['Aps.id' => $req_q['id'], 'ApProfiles.cloud_id' => $cloud_id])
+                ->first();
+        }
+        if(!$ent){
+            $this->set(['success' => false, 'message' => __('Access point not found')]);
+            $this->viewBuilder()->setOption('serialize', true);
+            return;
+        }
+
+        $this->Aps->patchEntity($ent, $place ? ['lat' => (float)$lat, 'lon' => (float)$lng] : ['lat' => null, 'lon' => null]);
+        $this->Aps->save($ent);
+
+        $this->set(['success' => true]);
+        $this->viewBuilder()->setOption('serialize', true);
+    }
+
     private function _radioSettings($ap_e,$row){
     
         $hw = $this->{'Hardwares'}->find()->where(['Hardwares.fw_id' => $row[2],'Hardwares.for_ap' => true])->contain(['HardwareRadios'])->first();

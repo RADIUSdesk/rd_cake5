@@ -323,7 +323,7 @@ class DynamicClientsController extends AppController{
 
         $cdata = $this->request->getData();
 
-        $check_items = ['active', 'on_public_maps', 'session_auto_close','data_limit_active'];
+        $check_items = ['active', 'on_public_maps', 'session_auto_close','data_limit_active','daily_data_limit_active','ppsk_record_mac'];
         foreach($check_items as $ci){
             if(isset($cdata[$ci])){
                 $cdata[$ci] = 1;

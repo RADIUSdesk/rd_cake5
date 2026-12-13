@@ -651,6 +651,14 @@ class WifiChartsController extends AppController{
     //---- MESHdesk ----
     public function usageForSsid(){
     
+        $user = $this->_ap_right_check();
+        if(!$user){
+            return;
+        }
+        if(!$this->_in_cloud('Meshes',[$this->request->getQuery('mesh_id')])){
+            return;
+        }
+    
         //Try to determine the timezone if it might have been set ....       
         $this->_setTimeZone();
         $span       = $this->request->getQuery('span');
@@ -682,6 +690,9 @@ class WifiChartsController extends AppController{
                     }  
                 }     
             }               
+            if(count($mesh_entries_list) == 0){
+                $mesh_entries_list = [['mesh_entry_id' => 0]]; //No SSID: match nothing (an empty OR matches the whole server)
+            }
             array_push($where_clause,['OR' => $mesh_entries_list]);
             $this->base_search_no_mac = $this->base_search = $where_clause; //No MAC for top 10
             
@@ -692,6 +703,8 @@ class WifiChartsController extends AppController{
                 $this->graph_item       = 'device';
                 $this->mac_address_id   = $mac_address_id;
                 array_push($where_clause,['mac_address_id' => $mac_address_id]);
+            }elseif(($mac !== null)&&($mac !== '')&&($mac !== 'false')){
+                array_push($where_clause,['mac_address_id' => 0]); //Unknown MAC: no data (not the whole SSID/node)
             }            
         }
         
@@ -718,6 +731,9 @@ class WifiChartsController extends AppController{
                     }  
                 }     
             }               
+            if(count($nodes_list) == 0){
+                $nodes_list = [['node_id' => 0]]; //No node: match nothing (an empty OR matches the whole server)
+            }
             array_push($where_clause,['OR' => $nodes_list]);
             $this->base_search_no_mac = $this->base_search = $where_clause; //No MAC for top 10
             
@@ -729,6 +745,8 @@ class WifiChartsController extends AppController{
                 $this->graph_item       = 'device';
                 $this->mac_address_id   = $mac_address_id;
                 array_push($where_clause,['mac_address_id' => $mac_address_id]);
+            }elseif(($mac !== null)&&($mac !== '')&&($mac !== 'false')){
+                array_push($where_clause,['mac_address_id' => 0]); //Unknown MAC: no data (not the whole SSID/node)
             }       
         }
         

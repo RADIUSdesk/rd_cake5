@@ -447,29 +447,46 @@ class FreeRadiusController extends AppController {
                 $this->Radchecks = $this->fetchTable('Radchecks');
 
                 $q_r        = $this->PermanentUsers->find()->where(['PermanentUsers.id' => $this->request->getData('user_id')])->first();
-                $username   = $q_r->username;
-
-                $q_r        = $this->Radchecks->find()->where(['Radchecks.username' => $username,'Radchecks.attribute' => 'Cleartext-Password'])->first();
-
-                $pwd        = $q_r->value;
+                if($q_r){
+                    $username   = $q_r->username;
+                    $q_r        = $this->Radchecks->find()->where(['Radchecks.username' => $username,'Radchecks.attribute' => 'Cleartext-Password'])->first();
+                    if($q_r){
+                        $pwd    = $q_r->value;
+                    }else{
+                        $fail_message = __('This user has no Cleartext-Password to test with');
+                    }
+                }
             }
 
             if($this->request->getData('user_type') == 'device'){
                 $this->Devices = $this->fetchTable('Devices');
 
                 $q_r        = $this->Devices->find()->where(['Devices.id' => $this->request->getData('device_id')])->first();
-                $username   = $q_r->name;
-                $pwd        = $username;
+                if($q_r){
+                    $username   = $q_r->name;
+                    $pwd        = $username;
+                }
             }
 
             if($this->request->getData('user_type') == 'voucher'){
                 $this->Vouchers = $this->fetchTable('Vouchers');
 
                 $q_r        = $this->Vouchers->find()->where(['Vouchers.id' => $this->request->getData('voucher_id')])->first();
-                $username   = $q_r->name;
-                $pwd        = $q_r->password;
+                if($q_r){
+                    $username   = $q_r->name;
+                    $pwd        = $q_r->password;
+                }
             }
 
+        }
+
+        if((!isset($username))||(!isset($pwd))){
+            $this->set([
+                'success'   => false,
+                'message'   => $fail_message ?? __('Could not find the user to test')
+            ]);
+            $this->viewBuilder()->setOption('serialize', true);
+            return;
         }
 
         $items = [];

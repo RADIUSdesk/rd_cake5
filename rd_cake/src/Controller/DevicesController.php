@@ -296,12 +296,16 @@ class DevicesController extends AppController{
 			throw new MethodNotAllowedException();
 		}
 		$req_d  = $this->request->getData();
+		//The devices' owners must be in the request's cloud
+		$ids    = isset($req_d['id']) ? [$req_d['id']] : array_column(array_filter($req_d,'is_array'),'id');
+		if(!$this->_in_cloud('Devices',$ids,'PermanentUsers')){
+		    return;
+		}
 	    if(isset($req_d['id'])){   //Single item delete
 	           
             $entity     = $this->{$this->main_model}->get($req_d['id'], [
                 'contain' => ['PermanentUsers']
             ]);   
-            $cloud_id   = $entity->permanent_user->cloud_id; //FIXME FOR CLOUD PERMISSION           
             $this->{$this->main_model}->delete($entity);
    
         }else{                          //Assume multiple item delete
@@ -309,7 +313,6 @@ class DevicesController extends AppController{
                 $entity     = $this->{$this->main_model}->get($d['id'],[
                     'contain' => ['PermanentUsers']
                 ]);  
-                $cloud_id   = $entity->permanent_user->cloud_id; //FIXME FOR CLOUD PERMISSION                  
               	$this->{$this->main_model}->delete($entity);
             }
         }

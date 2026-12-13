@@ -714,48 +714,33 @@ class DynamicDetailsController extends AppController{
 			throw new MethodNotAllowedException();
 		}
 		
+		$user = $this->_ap_right_check();
+        if(!$user){
+            return;
+        }
+		
 		$req_d	= $this->request->getData();
+		//Only login pages of the request's cloud
+		$ids    = isset($req_d['id']) ? [$req_d['id']] : array_column(array_filter($req_d,'is_array'),'id');
+		if(!$this->_in_cloud('DynamicDetails',$ids)){
+		    return;
+		}
            
-	    if(isset($req_d['id'])){   //Single item delete
-
-            //First find all the photos for this item then delete them           
+	    foreach($ids as $id){
+            //First the photos' files (their rows go with the login page)
             $q_r = $this->DynamicPhotos
                 ->find()
-                ->where(['DynamicPhotos.dynamic_detail_id' => $req_d['id']])
+                ->where(['DynamicPhotos.dynamic_detail_id' => $id])
                 ->all();
             foreach($q_r as $i){
-                $file_to_delete = WWW_ROOT."img/dynamic_photos/".$i->file_name;
-                $entity = $this->DynamicPhotos->get($i->id);
-                if($this->DynamicPhotos->delete($entity)){
-                    if(file_exists($file_to_delete)){
-                        unlink($file_to_delete);
-                    }
+                $file_to_delete = WWW_ROOT."img/dynamic_photos/".basename((string)$i->file_name);
+                if(($i->file_name)&&(is_file($file_to_delete))){
+                    unlink($file_to_delete);
                 }
             }
-                    
-            $this->DynamicDetail->id = $req_d['id'];
-            $this->DynamicDetail->delete($this->DynamicDetail->id,true);
-      
-        }else{                          //Assume multiple item delete
-            foreach($req_d as $d){
-
-                //First find all the photos for this item then delete them             
-                $q_r = $this->DynamicPhotos
-                    ->find()
-                    ->where(['DynamicPhotos.dynamic_detail_id' => $d['id']])
-                    ->all();
-                foreach($q_r as $i){
-                    $file_to_delete = WWW_ROOT."img/dynamic_photos/".$i->file_name;
-                    $entity = $this->DynamicPhotos->get($i->id);
-                    if($this->DynamicPhotos->delete($entity)){
-                        if(file_exists($file_to_delete)){
-                            unlink($file_to_delete);
-                        }
-                    }
-                }
-                $e = $this->{$this->main_model}->get($d['id']);
-                $this->{$this->main_model}->delete($e);
-            }
+            //Then the login page itself, with its dependent rows (photos, pairs, pages, data collectors, social logins, CTC)
+            $entity = $this->{$this->main_model}->get($id);
+            $this->{$this->main_model}->delete($entity);
         }
 
         $this->set([

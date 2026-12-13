@@ -160,7 +160,7 @@ class MeshReportsController extends AppController {
     
     public function overview(){
 
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if (!$user) {   //If not a valid user
             return;
         }
@@ -173,6 +173,9 @@ class MeshReportsController extends AppController {
                 'success' => false
             ]);
             $this->viewBuilder()->setOption('serialize', true);
+            return;
+        }
+        if(!$this->_in_cloud('Meshes',[$req_q['mesh_id']])){
             return;
         }
 
@@ -208,6 +211,7 @@ class MeshReportsController extends AppController {
             $hw_human   = $hardware["$hw_id"]['name'];  //Human name for Hardware
             $hw_photo   = $hardware["$hw_id"]['photo_file_name'];  //Human name for Hardware
             $i->url     = "/cake4/rd_cake/img/hardwares/".$hw_photo;
+            $i->hardware_name = $hw_human;
             $i->last_contact_human = $this->TimeCalculations->time_elapsed_string($l_contact);
             
             $i->shape   = 'circle';
@@ -247,7 +251,7 @@ class MeshReportsController extends AppController {
                     $c = $this->green;
 
                     //5G we make blue
-                    if (($n->hwmode == '11a')||($n->hwmode == '11na')) {
+                    if (in_array($n->hwmode,['11a','11na','11ac'])) {
                         $c = $this->dark_blue;
                     }
 
@@ -261,7 +265,7 @@ class MeshReportsController extends AppController {
                     $c              = $this->grey; //Default
 
                     //5G we make blue
-                    if (($n->hwmode == '11a')||($n->hwmode == '11na')) {
+                    if (in_array($n->hwmode,['11a','11na','11ac'])) {
                         $c = $this->blue_grey;
                     }
 
@@ -1515,7 +1519,6 @@ class MeshReportsController extends AppController {
         $q_r = $this->Nodes->find()
             ->contain([
                 'NodeSystems', 'NodeLoads', 
-                'NodeActions' => ['sort' => ['NodeActions.id' => 'DESC']], 
                 'NodeNeighbors',
                 'NodeUptmHistories',
                 'NodeConnectionSettings'
@@ -1525,6 +1528,9 @@ class MeshReportsController extends AppController {
         $hardware   = $this->_make_hardware_lookup();
 
         foreach ($q_r as $i) {
+            //Only the node's latest command (was every node_action ever; only the latest is used)
+            $last_na    = $this->NodeActions->find()->where(['NodeActions.node_id' => $i->id])->orderBy(['NodeActions.id' => 'DESC'])->first();
+            $i->node_actions = $last_na ? [$last_na] : [];
             $l_contact  = $i->last_contact;
             $hw_id      = $i->hardware;
             $config_fetched = $i->config_fetched;
@@ -1809,6 +1815,11 @@ class MeshReportsController extends AppController {
 
 				}
 				array_push($hist_day,0);
+				//A day has 1440 minutes: scale when the histories add up to more
+				if(($node_up_mins + $node_dwn_mins) > 1440){
+					$node_up_mins  = (int)round($node_up_mins * 1440 / ($node_up_mins + $node_dwn_mins));
+					$node_dwn_mins = 1440 - $node_up_mins;
+				}
 				array_push($hist_pct, $node_up_mins);
 				array_push($hist_pct, $node_dwn_mins);
 			} else {
@@ -1845,8 +1856,13 @@ class MeshReportsController extends AppController {
 
     public function restartNodes(){
 
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if (!$user) {   //If not a valid user
+            return;
+        }
+        
+        $nodes = $this->request->getData('nodes') ?? [];
+        if(!$this->_in_cloud('Nodes',array_column($nodes,'id'),'Meshes')){
             return;
         }
 
@@ -1863,7 +1879,7 @@ class MeshReportsController extends AppController {
             if($ent_node){  
                 $ent_node->reboot_flag = !$ent_node->reboot_flag;
                 if($this->{'Nodes'}->save($ent_node)){
-                    if ($cfg['enable_realtime']){
+                    if (($cfg['enable_realtime'])&&($ent_node->reboot_flag)){ //Not when this cancels a pending restart
                         //Talk to MQTT Broker
                         $data = $this->_get_node_mac_mesh_id($node_id);
 
@@ -1871,7 +1887,7 @@ class MeshReportsController extends AppController {
                             'node_id' => $node_id,
                             'mac'  => strtoupper($data['mac']),
                             'mesh_id' => strtoupper($data['ssid']),
-                            'cmd_id' => $nodeActionEntity->id,
+                            'cmd_id' => 0, //A restart is the reboot_flag; there is no node_actions row
                             'cmd' => 'reboot',
                         ];
                         

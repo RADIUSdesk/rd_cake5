@@ -11,7 +11,7 @@ class ApProfilesTable extends Table {
         parent::initialize($config);
         $this->addBehavior('Timestamp');  
         $this->belongsTo('Clouds');
-        $this->hasMany('Aps', ['dependent' => true]);
+        $this->hasMany('Aps', ['dependent' => true,'cascadeCallbacks' => true]);
         $this->hasMany('ApProfileEntries', ['dependent' => true]);
         $this->hasOne('ApProfileSettings', ['dependent' => true]);
         $this->hasMany('ApProfileSpecifics', ['dependent' => true]);

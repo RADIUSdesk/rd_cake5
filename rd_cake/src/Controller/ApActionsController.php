@@ -345,8 +345,12 @@ class ApActionsController extends AppController {
 	
 	public function restartAps(){
 
-		$user = $this->Aa->user_for_token($this);
+		$user = $this->_ap_right_check();
         if(!$user){   //If not a valid user
+            return;
+        }
+        
+        if(!$this->_in_cloud('Aps',array_column($this->request->getData('aps') ?? [],'id'),'ApProfiles')){
             return;
         }
         

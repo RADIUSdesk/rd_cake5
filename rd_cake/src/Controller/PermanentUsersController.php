@@ -1419,6 +1419,14 @@ class PermanentUsersController extends AppController{
 
 		$req_d      = $this->request->getData();
         unset($req_d['token']);
+        
+        //always_active (as in edit-basic-info): clear the dates; FreeRadiusBehavior then drops the radcheck dates
+        $always_active = isset($req_d['always_active']) && !in_array($req_d['always_active'], ['null','0',0,false,'false',''], true);
+        unset($req_d['always_active']);
+        if($always_active){
+            unset($req_d['from_date']);
+            unset($req_d['to_date']);
+        }
 
         if(isset($req_d['from_date'])){                           
             if($req_d['from_date'] === 'now'){ //Special keyword for API
@@ -1445,6 +1453,10 @@ class PermanentUsersController extends AppController{
         
         $entity = $this->{$this->main_model}->get($req_d['user_id']);
         unset($req_d['user_id']);
+        if($always_active){
+            $req_d['from_date'] = null;
+            $req_d['to_date']   = null;
+        }
         
         $old_cleartext = $this->{$this->main_model}->getCleartextPassword($entity->username);
 

@@ -136,10 +136,13 @@ class VpnConnectionsController extends AppController{
 
         $toDelete = array_values(array_diff($existingIds, $submittedIds));
         if (!empty($toDelete)) {
-            $deleted = $this->ApVpnConnections->deleteAll([
-                'ap_id' => $ap_id,
-                'id IN' => $toDelete,
-            ]);
+            //Entity deletes so the dependent MAC address and exit rows go too
+            $delEntities = $this->ApVpnConnections->find()
+                ->where(['ap_id' => $ap_id, 'id IN' => $toDelete])
+                ->all();
+            foreach ($delEntities as $delEntity) {
+                $this->ApVpnConnections->delete($delEntity);
+            }
         }
                 
         foreach($createRows as $item){

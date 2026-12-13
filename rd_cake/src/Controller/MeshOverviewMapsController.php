@@ -48,7 +48,7 @@ class MeshOverviewMapsController extends AppController {
     protected MeshesTable $Meshes;
     protected NodesTable $Nodes;
 
-    public function initialize(){
+    public function initialize():void{
         parent::initialize();
         $this->TreeTags    = $this->fetchTable('TreeTags');
         $this->Users       = $this->fetchTable('Users');

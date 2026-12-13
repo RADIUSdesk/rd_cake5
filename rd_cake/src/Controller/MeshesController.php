@@ -97,16 +97,16 @@ class MeshesController extends AppController{
         $query 	  = $this->{$this->main_model}->find();      
         $this->CommonQueryFlat->build_cloud_query($query,$cloud_id,['Nodes']);
                 
-        $q_no_lomits = $query;
+        $q_no_lomits = clone $query; //A copy: paging below must not limit the totals
 
         //===== PAGING (MUST BE LAST) ======
         $limit = 50;   //Defaults
         $page = 1;
         $offset = 0;
         if (null !== $this->request->getQuery('limit')) {
-            $limit = $this->request->getQuery('limit');
-            $page = $this->request->getQuery('page');
-            $offset = $this->request->getQuery('start');
+            $limit = (int)$this->request->getQuery('limit');
+            $page = (int)($this->request->getQuery('page') ?? 1);
+            $offset = (int)($this->request->getQuery('start') ?? 0);
         }
 
         $query->page($page);
@@ -121,6 +121,7 @@ class MeshesController extends AppController{
 
         foreach ($q_r as $i) {     
 			$now		= time();
+			$mesh_dead_after = $this->_getMeshDeadAfter($i->id); //Same as mesh-reports/overview
 			$node_count = 0;
 			$nodes_up	= 0;
 			$nodes_down	= 0;
@@ -134,7 +135,7 @@ class MeshesController extends AppController{
 			    $l_contact      = $node->last_contact;
 			    if($l_contact != null){
 			        $last_timestamp = strtotime($l_contact);
-	                if($last_timestamp+$this->node_dead_after <= $now){
+	                if($last_timestamp+$mesh_dead_after <= $now){
 	                    $nodes_down++;
 	                }else{
 					    $nodes_up++; 
@@ -190,7 +191,12 @@ class MeshesController extends AppController{
         }
         $meshes_up  = $q_no_lomits->where(['Meshes.last_contact >=' => $ft_dead])->count();
         $nodes_total= $this->{'Nodes'}->find()->where(['Nodes.mesh_id IN' => $mesh_ids])->count();
-        $nodes_up   = $this->{'Nodes'}->find()->where(['Nodes.mesh_id IN' => $mesh_ids,'last_contact >=' => $ft_dead])->count();
+        //Each mesh with its own dead_after (as in the rows and mesh-reports/overview)
+        $nodes_up   = 0;
+        foreach($meshes_total as $m){
+            $m_dead   = DateTime::now()->subSeconds((int)$this->_getMeshDeadAfter($m->id));
+            $nodes_up = $nodes_up + $this->{'Nodes'}->find()->where(['Nodes.mesh_id' => $m->id,'Nodes.last_contact >=' => $m_dead])->count();
+        }
 
         //___ FINAL PART ___
         $this->set([
@@ -242,7 +248,15 @@ class MeshesController extends AppController{
 		if (!$this->request->is('post')) {
 			throw new MethodNotAllowedException();
 		}
+		$user = $this->_ap_right_check();
+        if(!$user){
+            return;
+        }
 		$req_d 		= $this->request->getData();
+		$ids        = isset($req_d['id']) ? [$req_d['id']] : array_column(array_filter($req_d,'is_array'),'id');
+		if(!$this->_in_cloud('Meshes',$ids)){
+		    return;
+		}
 	    if(isset($req_d['id'])){ 
             $message 	= "Single item ".$req_d['id'];
             $entity     = $this->{$this->main_model}->get($req_d['id']); 
@@ -262,13 +276,16 @@ class MeshesController extends AppController{
 	
 	public function view(){
 		   
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   
             return;
         }
 
         $data   = [];
-        $id     = $this->request->getQuery('id');      
+        $id     = $this->request->getQuery('id');
+        if(!$this->_in_cloud('Meshes',[$id])){
+            return;
+        }      
         $q_m    =  $this->{'Meshes'}->find()->where(['Meshes.id' => $id ])->first();
         if($q_m){
             $data = $q_m->toArray();
@@ -459,6 +476,9 @@ class MeshesController extends AppController{
 		        }
                                 
                 $this->viewBuilder()->setOption('serialize', true);
+            }else{
+                $message = __('Could not update item');
+                $this->JsonErrors->entityErros($entity,$message);
             }
         } 
     }
@@ -646,13 +666,16 @@ class MeshesController extends AppController{
     //======= MESH settings =======
 	public function meshSettingsView(){
 	
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   
             return;
         }
         
         $req_q = $this->request->getQuery();
-        $id    = $req_q['mesh_id'];    
+        $id    = $req_q['mesh_id'];
+        if(!$this->_in_cloud('Meshes',[$id])){
+            return;
+        }    
         $data  = Configure::read('mesh_settings'); //Read the defaults    
         $this->MeshSettings       = $this->fetchTable('MeshSettings');
         
@@ -725,12 +748,15 @@ class MeshesController extends AppController{
     
     public function meshSettingsEdit(){
              
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   
             return;
         }
 
         $req_d = $this->request->getData();
+        if(!$this->_in_cloud('Meshes',[$req_d['mesh_id'] ?? null])){
+            return;
+        }
 
         if ($this->request->is('post')) {
 
@@ -782,18 +808,25 @@ class MeshesController extends AppController{
     
     public function meshGeneralEdit(){
     
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   
             return;
         }
              
         $req_d = $this->request->getData();
+        if(!$this->_in_cloud('Meshes',[$req_d['mesh_id'] ?? null])){
+            return;
+        }
         
         //TreeTag we now use network_id
         if(isset($req_d['network_id'])){
             $network_id     = $req_d['network_id']; //Will be in format Network_<id>
             $tree_tag_id    =  preg_replace('/^(\w+)_/', '', $network_id);//Then we use that value to populate the tree tag
             $req_d['tree_tag_id'] = $tree_tag_id;
+            //Only a network (via its site) of this cloud
+            if(($tree_tag_id !== '')&&(!$this->_in_cloud('Networks',[$tree_tag_id],'Sites'))){
+                return;
+            }
         }
         
         $check_items = [
@@ -1007,7 +1040,7 @@ class MeshesController extends AppController{
                     $dc_data['realm_list'] = ""; //Prime it
                     if (array_key_exists('realm_ids', $req_d)) {
                     	if(is_string($req_d['realm_ids'])){ //Modern = string (with commas)
-                    		$dc_data['realm_list'];
+                    		$dc_data['realm_list'] = ($req_d['realm_ids'] === 'null') ? '' : $req_d['realm_ids'];
                     	}else{ //Classic does it different
 		                    foreach($req_d['realm_ids'] as $r){
 		                        if($count == 0){
@@ -1185,6 +1218,15 @@ class MeshesController extends AppController{
             foreach($fields as $item){
                 $data['MeshExit']["$item"] = $ent_me->mesh_exit_captive_portal->{"$item"};
             }
+            //The login page linked to this exit's NAS-ID (DynamicPairs nasid = radius_nasid, as auto_login_page adds it)
+            $e_pair = $this->fetchTable('DynamicPairs')->find()
+                ->contain(['DynamicDetails'])
+                ->where(['DynamicPairs.name' => 'nasid','DynamicPairs.value' => $ent_me->mesh_exit_captive_portal->radius_nasid])
+                ->first();
+            if($e_pair){
+                $data['MeshExit']['dynamic_detail_id']  = $e_pair->dynamic_detail_id;
+                $data['MeshExit']['dynamic_detail']     = $e_pair->dynamic_detail ? $e_pair->dynamic_detail->name : null;
+            }
             //Upstream VLAN id (if applicable)
             if($ent_me->mesh_exit_captive_portal->mesh_exit_upstream_id){
                 $data['MeshExit']['mesh_exit_upstream_id'] = $ent_me->mesh_exit_captive_portal->mesh_exit_upstream_id;
@@ -1239,14 +1281,16 @@ class MeshesController extends AppController{
         $this->MeshExits       = $this->fetchTable('MeshExits');
         $req_d		= $this->request->getData();
         $req_q		= $this->request->getQuery();
-        $cloud_id   = $req_q['cloud_id'];
+        $cloud_id   = $req_d['cloud_id'] ?? $req_q['cloud_id'] ?? null; //Form posts carry it in the body, JSON posts in the query
 
 	    if(isset($req_d['id'])){   //Single item delete
             $entity     = $this->{'MeshExits'}->get($req_d['id']);
             if($entity){
             	if($entity->type == 'captive_portal'){
             		$nasidentifier 	= 'mcp_'.$entity->id;         		
-            		$this->{'DynamicClients'}->deleteAll(['DynamicClients.nasidentifier' => $nasidentifier,'DynamicClients.cloud_id' => $cloud_id]);
+            		foreach($this->{'DynamicClients'}->find()->where(['DynamicClients.nasidentifier' => $nasidentifier,'DynamicClients.cloud_id' => $cloud_id])->all() as $ent_dc){
+            			$this->{'DynamicClients'}->delete($ent_dc); //Entity delete so its DynamicClientRealms go too
+            		}
             		$this->{'DynamicPairs'}->deleteAll(['DynamicPairs.name' => 'nasid','DynamicPairs.value' => $nasidentifier]);
             	}
             	$this->{'MeshExits'}->delete($entity);
@@ -1256,7 +1300,9 @@ class MeshesController extends AppController{
                 $entity     = $this->{'MeshExits'}->get($d['id']);
                 if($entity->type == 'captive_portal'){
             		$nasidentifier 	= 'mcp_'.$entity->id;         		
-            		$this->{'DynamicClients'}->deleteAll(['DynamicClients.nasidentifier' => $nasidentifier,'DynamicClients.cloud_id' => $cloud_id]);
+            		foreach($this->{'DynamicClients'}->find()->where(['DynamicClients.nasidentifier' => $nasidentifier,'DynamicClients.cloud_id' => $cloud_id])->all() as $ent_dc){
+            			$this->{'DynamicClients'}->delete($ent_dc); //Entity delete so its DynamicClientRealms go too
+            		}
             		$this->{'DynamicPairs'}->deleteAll(['DynamicPairs.name' => 'nasid','DynamicPairs.value' => $nasidentifier]);
             	} 
                 $this->{'MeshExits'}->delete($entity);
@@ -1827,7 +1873,7 @@ class MeshesController extends AppController{
 		        if(isset($req_q['lng'])){
 		            $this->{'Nodes'}->patchEntity($ent,['lat' => $req_q['lat'],'lon' => $req_q['lng']]);
 		        }else{
-		            $this->{'Nodes'}->patchEntity($ent,['lat' => $req_q['lat'],'lon' => $req_qy['lon']]);
+		            $this->{'Nodes'}->patchEntity($ent,['lat' => $req_q['lat'],'lon' => $req_q['lon']]);
 		        }
 		        $this->{'Nodes'}->save($ent);
 		    }
@@ -2131,6 +2177,9 @@ class MeshesController extends AppController{
                     'success' => true
                 ]);
                 $this->viewBuilder()->setOption('serialize', true);
+            }else{
+                $message = __('Could not update item');
+                $this->JsonErrors->entityErros($ent_setting,$message);
             }
         }
     }
@@ -2307,6 +2356,26 @@ class MeshesController extends AppController{
                 $ent_mwan           = $this->{'NodeConnectionSettings'}->newEntity($d_mwan);  
                 $this->{'NodeConnectionSettings'}->save($ent_mwan);                 
             }
+            
+            //Reboot settings (as mesh-node-edit saves them)
+            if(isset($req_d['chk_no_controller'])){
+                $d_rbt = [
+                    'node_id'   => $new_id,
+                    'grouping'  => 'reboot_setting',
+                    'name'      => 'controller_reboot_time',
+                    'value'     => $req_d['controller_reboot_time']
+                ];
+                $this->{'NodeConnectionSettings'}->save($this->{'NodeConnectionSettings'}->newEntity($d_rbt));
+            }
+            if(isset($req_d['chk_daily_reboot'])){
+                $d_rbt = [
+                    'node_id'   => $new_id,
+                    'grouping'  => 'reboot_setting',
+                    'name'      => 'reboot_at',
+                    'value'     => $req_d['reboot_at']
+                ];
+                $this->{'NodeConnectionSettings'}->save($this->{'NodeConnectionSettings'}->newEntity($d_rbt));
+            }
                                       
             if (array_key_exists('static_entries', $req_d)) {
                 foreach($req_d['static_entries'] as $e){
@@ -2447,6 +2516,16 @@ class MeshesController extends AppController{
 		            $req_d[$i] = 0;
 		        }
 		    }
+
+			//No mesh_id (or an empty one): the node stays in its own mesh
+			if((!isset($req_d['mesh_id']))||($req_d['mesh_id'] === '')){
+			    $e_own = $this->{'Nodes'}->find()->where(['Nodes.id' => $req_d['id'] ?? 0])->first();
+			    if(!$e_own){
+			        $this->JsonErrors->errorMessage(__('Node not found'));
+			        return;
+			    }
+			    $req_d['mesh_id'] = $e_own->mesh_id;
+			}
 
 			if (array_key_exists('mesh_id', $req_d)) {
 				$new_mesh_id 	= $req_d['mesh_id'];
@@ -2759,14 +2838,14 @@ class MeshesController extends AppController{
             $ent_node = $this->{'Nodes'}->find()->where(['Nodes.id' => $req_d['id']])->first();
             if($ent_node){
                 $this->{'Nodes'}->delete($ent_node);
-                $this->{'NodeNeighbors'}->deleteAll(['NodeNeighbor.neighbor_id' => $req_d['id']]);
+                $this->{'NodeNeighbors'}->deleteAll(['NodeNeighbors.neighbor_id' => $req_d['id']]);
             }
         }else{                          //Assume multiple item delete
             foreach($req_d as $d){       
                 $ent_node = $this->{'Nodes'}->find()->where(['Nodes.id' => $d['id']])->first();
                 if($ent_node){
                     $this->{'Nodes'}->delete($ent_node);
-                    $this->{'NodeNeighbors'}->deleteAll(['NodeNeighbor.neighbor_id' => $d['id']]);
+                    $this->{'NodeNeighbors'}->deleteAll(['NodeNeighbors.neighbor_id' => $d['id']]);
                 }
             }
         }  
@@ -3389,6 +3468,24 @@ class MeshesController extends AppController{
             }
         }
         return $data;
+    }
+
+    //The dead_after mesh-reports/overview uses for a mesh's nodes
+    private function _getMeshDeadAfter($mesh_id){
+        $data       = Configure::read('common_node_settings'); //Read the defaults
+        $dead_after = $this->_getDefaultDeadAfter();
+        if((isset($data['report_adv_enable']))&&($data['report_adv_enable']==true)){
+            $dead_after = $data['report_adv_full'];
+        }
+        $n_s = $this->{'NodeSettings'}->find()->where(['NodeSettings.mesh_id' => $mesh_id])->first();
+        if($n_s){
+            if($n_s->report_adv_enable == true){
+                $dead_after = $n_s->report_adv_full;
+            }else{
+                $dead_after = $n_s->heartbeat_dead_after;
+            }
+        }
+        return $dead_after;
     }
 
     private function _getDefaultDeadAfter(){   

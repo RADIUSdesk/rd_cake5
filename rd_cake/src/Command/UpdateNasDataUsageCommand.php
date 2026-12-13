@@ -177,7 +177,7 @@ class UpdateNasDataUsageCommand extends Command
             #We use the previous month 
             //When adding or subtracting months, if the resulting time is a date that does not exist, 
             //the result of this operation will always be the last day of the intended month.
-            $dt_reset->subMonth();
+            $dt_reset = $dt_reset->subMonths(1);
         }
         $dt_reset->setTimezone('UTC');
         return $dt_reset->timestamp;  

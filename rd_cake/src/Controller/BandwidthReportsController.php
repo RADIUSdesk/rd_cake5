@@ -161,7 +161,7 @@ class BandwidthReportsController extends AppController{
         
         //set the time_zone ; span and base_search      
         $this->_setTimeZone();
-        $this->span         = $this->request->getQuery('span');      
+        $this->span         = $this->request->getQuery('span') ?? 'hour';      
         $this->base_search  = $this->_formulate_base_search();
             
         $data               = [];
@@ -219,7 +219,8 @@ class BandwidthReportsController extends AppController{
     }
     
     private function _getTotals($ft_start,$ft_end){    
-        $where  = $this->base_search;       
+        $where  = $this->base_search;
+        $table  = 'NlbwApStats';       
         if(($this->graph_item == 'ap')||($this->graph_item == 'ap_device')||($this->graph_item == 'ap_protocol')){
             $table = 'NlbwApStats';
         }     
@@ -534,12 +535,13 @@ class BandwidthReportsController extends AppController{
         $dev_id     = $this->request->getQuery('dev_id');
         $exit_id    = $this->request->getQuery('exit_id');
         
-        $mac        = $this->request->getQuery('mac');
-        $protocol   = $this->request->getQuery('protocol');
+        //A filter that is not sent counts as 'false' (not filtered)
+        $mac        = $this->request->getQuery('mac') ?? 'false';
+        $protocol   = $this->request->getQuery('protocol') ?? 'false';
         
 
-        $mac_protocol       = $this->request->getQuery('mac_protocol');        
-        $protocol_mac_id    = $this->request->getQuery('protocol_mac_id'); 
+        $mac_protocol       = $this->request->getQuery('mac_protocol') ?? 'false';        
+        $protocol_mac_id    = $this->request->getQuery('protocol_mac_id') ?? 'false'; 
         
         $where_clause = [];
 
@@ -571,6 +573,9 @@ class BandwidthReportsController extends AppController{
                             break;
                         }  
                     }     
+                }
+                if(count($exits_list) == 0){
+                    $exits_list = [['exit_id' => 0]]; //No exit collects stats: match nothing (an empty OR would match every exit)
                 }
                 $where_clause[] = ['OR' => $exits_list];
                 
@@ -610,6 +615,10 @@ class BandwidthReportsController extends AppController{
                 }                
                             
             }
+        }
+        if($this->base_search_no_mac === false){ //No (known) AP sent: match nothing instead of a 500
+            $where_clause = [['ap_id' => 0]];
+            $this->base_search_no_mac = $this->base_search_no_protocol = $where_clause;
         }  
         return $where_clause;
     }

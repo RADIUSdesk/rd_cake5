@@ -125,10 +125,17 @@ class WifiChartsController extends AppController{
         }
         //-- END Tweaks for Modern --  
            
-       	if(isset($req_q['cloud_id'])){
-       		$cloud_id 	= $req_q['cloud_id'];
-       	}	
+       	//Same cloud_id the rights check used (POST body first, then query)
+       	$cloud_id = $req_d['cloud_id'] ?? $req_q['cloud_id'] ?? null;	
         
+       	//The AP and the mesh must be in this cloud
+       	if((isset($req_d['ap_id']))&&(!$this->_in_cloud('Aps',[$req_d['ap_id']],'ApProfiles'))){
+       	    return;
+       	}
+       	if((isset($req_d['mesh_id']))&&(!$this->_in_cloud('Meshes',[$req_d['mesh_id']]))){
+       	    return;
+       	}
+       	
        	$ap_profile_id = false;
        	if(isset($req_d['ap_id'])){      	
        		$e_ap 			= $this->{'Aps'}->find()->where(['Aps.id' => $req_d['ap_id']])->first();
@@ -252,10 +259,17 @@ class WifiChartsController extends AppController{
         }
         //-- END Tweaks for Modern --  
            
-       	if(isset($req_q['cloud_id'])){
-       		$cloud_id 	= $req_q['cloud_id'];
-       	}	
+       	//Same cloud_id the rights check used (POST body first, then query)
+       	$cloud_id = $req_d['cloud_id'] ?? $req_q['cloud_id'] ?? null;	
        	       	
+       	//The AP and the mesh must be in this cloud
+       	if((isset($req_d['ap_id']))&&(!$this->_in_cloud('Aps',[$req_d['ap_id']],'ApProfiles'))){
+       	    return;
+       	}
+       	if((isset($req_d['mesh_id']))&&(!$this->_in_cloud('Meshes',[$req_d['mesh_id']]))){
+       	    return;
+       	}
+       	
        	$ap_profile_id = false;
        	if(isset($req_d['ap_id'])){      	
        		$e_ap 			= $this->{'Aps'}->find()->where(['Aps.id' => $req_d['ap_id']])->first();
@@ -387,10 +401,17 @@ class WifiChartsController extends AppController{
         }
         //-- END Tweaks for Modern --       
         
-        if(isset($req_q['cloud_id'])){
-       		$cloud_id 	= $req_q['cloud_id'];
-       	}
+       	//Same cloud_id the rights check used (POST body first, then query)
+       	$cloud_id = $req_d['cloud_id'] ?? $req_q['cloud_id'] ?? null;
        	      	      	
+       	//The AP and the mesh must be in this cloud
+       	if((isset($req_d['ap_id']))&&(!$this->_in_cloud('Aps',[$req_d['ap_id']],'ApProfiles'))){
+       	    return;
+       	}
+       	if((isset($req_d['mesh_id']))&&(!$this->_in_cloud('Meshes',[$req_d['mesh_id']]))){
+       	    return;
+       	}
+       	
        	$ap_profile_id = false;
        	if(isset($req_d['ap_id'])){      	
        		$e_ap 			= $this->{'Aps'}->find()->where(['Aps.id' => $req_d['ap_id']])->first();
@@ -485,6 +506,26 @@ class WifiChartsController extends AppController{
 
         //==== MacAliases.mac ====
         $mac_address_id = $this->_findMacAddressId($this->request->getData('mac'));
+        if((!$mac_address_id)&&(($this->request->getData('mac') ?? '') === '')){
+            $this->JsonErrors->errorMessage(__('A MAC address is required'));
+            return;
+        }
+        if(!$mac_address_id){
+            //An unknown MAC has no alias to remove; to add one, add the MAC first (as edit-mac-block does)
+            if(isset($post_data['remove_alias'])&&($post_data['remove_alias']!== 'null')){
+                $this->set([
+                    'success' => true
+                ]);
+                $this->viewBuilder()->setOption('serialize', true); 
+                return;
+            }
+            $e_mac = $this->{'MacAddresses'}->newEntity(['mac' => $this->request->getData('mac')]);
+            if(!$this->{'MacAddresses'}->save($e_mac)){
+                $this->JsonErrors->entityErros($e_mac,__('Could not add the MAC address'));
+                return;
+            }
+            $mac_address_id = $e_mac->id;
+        }
         $post_data                      = $this->request->getData();
         $post_data['mac_address_id']    = $mac_address_id;
         $macAlias  = $this->MacAliases->find()->where(['MacAliases.mac_address_id' => $mac_address_id,'MacAliases.cloud_id' => $this->request->getData('cloud_id')])->first();          
@@ -512,7 +553,7 @@ class WifiChartsController extends AppController{
             $this->viewBuilder()->setOption('serialize', true); 
         } else {
             $message = __('Could not update item');
-            $this->JsonErrors->entityErros($entity,$message);
+            $this->JsonErrors->entityErros($macAlias,$message);
         }
     }
     
@@ -614,6 +655,14 @@ class WifiChartsController extends AppController{
     //---- MESHdesk ----
     public function usageForSsid(){
     
+        $user = $this->_ap_right_check();
+        if(!$user){
+            return;
+        }
+        if(!$this->_in_cloud('Meshes',[$this->request->getQuery('mesh_id')])){
+            return;
+        }
+    
         //Try to determine the timezone if it might have been set ....       
         $this->_setTimeZone();
         $span       = $this->request->getQuery('span');
@@ -645,6 +694,9 @@ class WifiChartsController extends AppController{
                     }  
                 }     
             }               
+            if(count($mesh_entries_list) == 0){
+                $mesh_entries_list = [['mesh_entry_id' => 0]]; //No SSID: match nothing (an empty OR matches the whole server)
+            }
             array_push($where_clause,['OR' => $mesh_entries_list]);
             $this->base_search_no_mac = $this->base_search = $where_clause; //No MAC for top 10
             
@@ -655,6 +707,8 @@ class WifiChartsController extends AppController{
                 $this->graph_item       = 'device';
                 $this->mac_address_id   = $mac_address_id;
                 array_push($where_clause,['mac_address_id' => $mac_address_id]);
+            }elseif(($mac !== null)&&($mac !== '')&&($mac !== 'false')){
+                array_push($where_clause,['mac_address_id' => 0]); //Unknown MAC: no data (not the whole SSID/node)
             }            
         }
         
@@ -681,6 +735,9 @@ class WifiChartsController extends AppController{
                     }  
                 }     
             }               
+            if(count($nodes_list) == 0){
+                $nodes_list = [['node_id' => 0]]; //No node: match nothing (an empty OR matches the whole server)
+            }
             array_push($where_clause,['OR' => $nodes_list]);
             $this->base_search_no_mac = $this->base_search = $where_clause; //No MAC for top 10
             
@@ -692,6 +749,8 @@ class WifiChartsController extends AppController{
                 $this->graph_item       = 'device';
                 $this->mac_address_id   = $mac_address_id;
                 array_push($where_clause,['mac_address_id' => $mac_address_id]);
+            }elseif(($mac !== null)&&($mac !== '')&&($mac !== 'false')){
+                array_push($where_clause,['mac_address_id' => 0]); //Unknown MAC: no data (not the whole SSID/node)
             }       
         }
         
@@ -1338,6 +1397,9 @@ class WifiChartsController extends AppController{
     }
     
     private function _findMacAddressId($mac){ 
+        if(($mac === null)||($mac === '')){ //No MAC sent (e.g. usage-for-ssid for a whole SSID)
+            return null;
+        }
         $macAddress = $this->MacAddresses->find()->where(['MacAddresses.mac' => $mac])->first();
         if($macAddress){
             return $macAddress->id;

@@ -537,7 +537,7 @@ class FreeRadiusBehavior extends Behavior {
         	return;
         }
         $req_d   = $request->getData();
-        if(isset($req_d['always_active'])){
+        if(isset($req_d['always_active'])&&(!in_array($req_d['always_active'], ['null','0',0,false,'false',''], true))){ //Unchecked can come as 'null' (Modern)
             foreach($this->fr_dates as $d){
                 if(array_key_exists($d, $this->puChecks)){
                     $this->_remove_radcheck_item($username,$this->puChecks["$d"]);
@@ -603,7 +603,7 @@ class FreeRadiusBehavior extends Behavior {
         }
         
         $req_d   = $request->getData();
-        if(isset($req_d['always_active'])){
+        if(isset($req_d['always_active'])&&(!in_array($req_d['always_active'], ['null','0',0,false,'false',''], true))){ //Unchecked can come as 'null' (Modern)
             foreach($this->fr_dates as $d){
                 if(array_key_exists($d, $this->puChecks)){
                     $this->_remove_radcheck_item($username,$this->puChecks["$d"]);

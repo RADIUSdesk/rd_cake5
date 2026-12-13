@@ -322,6 +322,11 @@ class RealmsController extends AppController{
         }
         		
 		$req_d		= $this->request->getData();
+		//Only realms of the request's cloud (a realm delete now also deletes its users, vouchers and devices)
+		$ids        = isset($req_d['id']) ? [$req_d['id']] : array_column(array_filter($req_d,'is_array'),'id');
+		if(!$this->_in_cloud('Realms',$ids)){
+		    return;
+		}
 			
 	    if(isset($req_d['id'])){   //Single item delete       
             $entity     = $this->{$this->main_model}->get($req_d['id']);   
@@ -350,7 +355,23 @@ class RealmsController extends AppController{
         //are posted to the server.    
         $this->viewBuilder()->setLayout('ext_file_upload');
 
+        //The realm must be in the request's cloud
+        if(!$this->_in_cloud('Realms',[$this->request->getData('id') ?? 0])){
+            return;
+        }
+
         $path_parts     = pathinfo($_FILES['photo']['name']);
+        //Only image files go into webroot (anything else, e.g. .php, would be served or run from there)
+        $extension      = strtolower($path_parts['extension'] ?? '');
+        if(!in_array($extension, ['png','jpg','jpeg','gif','webp'])){
+            $this->set([
+		        'message' 	=> __('Only png, jpg, gif or webp images'),
+		        'success'	=> false
+		    ]);
+		    $this->viewBuilder()->setOption('serialize', true);
+		    return;
+        }
+        $path_parts['extension'] = $extension;
         $unique         = time();
         $dest           = WWW_ROOT."/img/realms/".$unique.'.'.$path_parts['extension'];
         $dest_www       = "/cake4/rd_cake/webroot/img/realms/".$unique.'.'.$path_parts['extension'];
@@ -362,9 +383,10 @@ class RealmsController extends AppController{
         
         if($this->{$this->main_model}->save($entity)){
             move_uploaded_file ($_FILES['photo']['tmp_name'] , $dest);   
-             //Remove old file
-            $file_to_delete = WWW_ROOT."/img/realms/".$old_file;
-            if(file_exists($file_to_delete)){
+             //Remove old file: not the shared default (logo.png) and not one another realm still uses
+            $still_used     = $this->{$this->main_model}->find()->where(['Realms.icon_file_name' => $old_file])->count();
+            $file_to_delete = WWW_ROOT."/img/realms/".basename((string)$old_file);
+            if(($old_file)&&($old_file !== 'logo.png')&&($still_used == 0)&&(is_file($file_to_delete))){
                 unlink($file_to_delete);
             }
             
@@ -376,7 +398,7 @@ class RealmsController extends AppController{
 		    $this->viewBuilder()->setOption('serialize', true);                
             
         }else{       
-            $errors = $entity->errors();
+            $errors = $entity->getErrors();
             $a = [];
             foreach(array_keys($errors) as $field){
                 $detail_string = '';

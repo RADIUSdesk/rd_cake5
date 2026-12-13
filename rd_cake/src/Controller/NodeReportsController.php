@@ -31,7 +31,6 @@ use App\Model\Table\NodeIbssConnectionsTable;
 use App\Model\Table\NodeStationsTable;
 use App\Model\Table\NodeNeighborsTable;
 use App\Model\Table\NodeUptmHistoriesTable;
-use App\Model\Table\StagingStationsTable;
 
 class NodeReportsController extends AppController {
 
@@ -52,10 +51,9 @@ class NodeReportsController extends AppController {
     protected NodeStationsTable $NodeStations;
     protected NodeNeighborsTable $NodeNeighbors;
     protected NodeUptmHistoriesTable $NodeUptmHistories;
-    protected StagingStationsTable $StagingStations;
       
 
-    public function initialize(){
+    public function initialize():void{
         parent::initialize();
         
         $this->Meshes                = $this->fetchTable('Meshes');
@@ -70,7 +68,6 @@ class NodeReportsController extends AppController {
         $this->NodeStations          = $this->fetchTable('NodeStations');
         $this->NodeNeighbors         = $this->fetchTable('NodeNeighbors');
         $this->NodeUptmHistories     = $this->fetchTable('NodeUptmHistories');
-        $this->StagingStations       = $this->fetchTable('StagingStations');
              
         $this->loadComponent('JsonErrors'); 
         $this->loadComponent('TimeCalculations'); 

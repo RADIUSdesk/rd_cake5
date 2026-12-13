@@ -419,6 +419,11 @@ class NodeListsController extends AppController{
 
 				}
 				array_push($hist_day,0);
+				//A day has 1440 minutes: scale when the histories add up to more
+				if(($node_up_mins + $node_dwn_mins) > 1440){
+					$node_up_mins  = (int)round($node_up_mins * 1440 / ($node_up_mins + $node_dwn_mins));
+					$node_dwn_mins = 1440 - $node_up_mins;
+				}
 				array_push($hist_pct,$node_up_mins);
 				array_push($hist_pct,$node_dwn_mins);
 			} else {
@@ -446,8 +451,11 @@ class NodeListsController extends AppController{
             array_push($items,$this_data);
 
         }
-		// Sort by node state
-		$sortedNodes = Hash::sort($items, '{s}.state', 'desc');
+		// Sort by node state (up, never, down); stable, so the requested sort stays within each state
+		$sortedNodes = $items;
+		usort($sortedNodes, function($a, $b){
+		    return strcmp((string)$b['state'], (string)$a['state']);
+		});
 	
 		
         //___ FINAL PART ___

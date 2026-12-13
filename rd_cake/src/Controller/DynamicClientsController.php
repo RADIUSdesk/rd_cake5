@@ -323,7 +323,7 @@ class DynamicClientsController extends AppController{
 
         $cdata = $this->request->getData();
 
-        $check_items = ['active', 'on_public_maps', 'session_auto_close','data_limit_active'];
+        $check_items = ['active', 'on_public_maps', 'session_auto_close','data_limit_active','daily_data_limit_active','ppsk_record_mac'];
         foreach($check_items as $ci){
             if(isset($cdata[$ci])){
                 $cdata[$ci] = 1;
@@ -363,6 +363,18 @@ class DynamicClientsController extends AppController{
                 }
             }
             $cdata['id'] = $modelEntity->id;
+            
+            //Mikrotik (mt_) and PSK (ppsk_) settings go to DynamicClientSettings (as edit does)
+            foreach(array_keys($cdata) as $key){
+                if(preg_match('/^(mt_)|(ppsk_)/',$key)){
+                    $setting = $this->{'DynamicClientSettings'}->newEntity([
+                        'name'              => $key,
+                        'value'             => $cdata[$key],
+                        'dynamic_client_id' => $modelEntity->id
+                    ]);
+                    $this->{'DynamicClientSettings'}->save($setting);
+                }
+            }
 
             //If it was an unknown attach - remove the unknown
             if($unknown_flag){
@@ -464,6 +476,9 @@ class DynamicClientsController extends AppController{
                     'success' => true
                 ]);
                 $this->viewBuilder()->setOption('serialize', true);
+            }else{
+                $message = __('Could not update item');
+                $this->JsonErrors->entityErros($modelEntity,$message);
             }        
         }
     }

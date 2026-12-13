@@ -25,11 +25,11 @@ class MeshesTable extends Table{
              'foreignKey' => 'tree_tag_id',
         ]);
         
-        $this->hasMany('Nodes',['dependent' => true]);
+        $this->hasMany('Nodes',['dependent' => true,'cascadeCallbacks' => true]);
         $this->hasOne('NodeSettings',['dependent' => true]);
         $this->hasOne('MeshSettings',['dependent' => true]);
-        $this->hasMany('MeshEntries',['dependent' => true]);
-        $this->hasMany('MeshExits',['dependent' => true]);
+        $this->hasMany('MeshEntries',['dependent' => true,'cascadeCallbacks' => true]);
+        $this->hasMany('MeshExits',['dependent' => true,'cascadeCallbacks' => true]);
         $this->hasMany('MeshSpecifics',['dependent' => true]);
         //$this->hasMany('RollingLastHours',['dependent' => true]);
         //$this->hasMany('RollingLastDays',['dependent' => true]);

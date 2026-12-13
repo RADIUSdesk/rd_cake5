@@ -408,17 +408,18 @@ class ProfileComponentsController extends AppController {
             //____ Attribute Type changes ______
             if((preg_match("/^chk_/",$req_d['id']))&&($req_d['type']=='reply')){
 
-                //Delete the check; add a reply
+                //Add a reply; then delete the check
                 $type_id = explode( '_', $req_d['id']);
                 $entity  = $this->Radgroupchecks->get($type_id[1]);
-                if($entity){
-                    $this->Radgroupchecks->delete($entity);
-                }
 
-                //Create
-                $e_repl = $this->Radgroupreplies->newEntity($req_d);
+                //Create (a new row: not the check's 'chk_<id>'; same component)
+                $n_data  = $req_d;
+                unset($n_data['id']);
+                $n_data['groupname'] = $entity->groupname;
+                $e_repl = $this->Radgroupreplies->newEntity($n_data);
                 
                 if ($this->Radgroupreplies->save($e_repl)) {
+                    $this->Radgroupchecks->delete($entity);
                     $id = 'rpl_'.$e_repl->id;
                     $req_d['id'] = $id;
                     $this->set(array(
@@ -428,23 +429,24 @@ class ProfileComponentsController extends AppController {
                     $this->viewBuilder()->setOption('serialize', true);
                 } else {
                     $message = __('Could not edit item');
-                    $this->JsonErrors->entityErros($entity,$message);
+                    $this->JsonErrors->entityErros($e_repl,$message);
                 }
             }
 
             if((preg_match("/^rpl_/",$req_d['id']))&&($req_d['type']=='check')){
 
-                //Delete the check; add a reply
+                //Add a check; then delete the reply
                 $type_id = explode( '_', $req_d['id']);
                 $entity  = $this->Radgroupreplies->get($type_id[1]);
-                if($entity){
-                    $this->Radgroupreplies->delete($entity);
-                }
                 
-                //Create
-                $e_chk = $this->Radgroupchecks->newEntity($req_d);
+                //Create (a new row: not the reply's 'rpl_<id>'; same component)
+                $n_data  = $req_d;
+                unset($n_data['id']);
+                $n_data['groupname'] = $entity->groupname;
+                $e_chk = $this->Radgroupchecks->newEntity($n_data);
                 
                 if ($this->Radgroupchecks->save($e_chk)) {
+                    $this->Radgroupreplies->delete($entity);
                     $id = 'chk_'.$e_chk->id;
                     $req_d['id'] = $id;
                     $this->set(array(
@@ -454,7 +456,7 @@ class ProfileComponentsController extends AppController {
                     $this->viewBuilder()->setOption('serialize', true);
                 } else {
                     $message = __('Could not edit item');
-                    $this->JsonErrors->entityErros($entity,$message);
+                    $this->JsonErrors->entityErros($e_chk,$message);
                 }
             }
         }

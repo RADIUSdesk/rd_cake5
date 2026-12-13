@@ -24,6 +24,7 @@ class ApsTable extends Table {
 
         $this->hasMany('ApSystems', ['dependent' => true]);
         $this->hasMany('ApActions', [
+                'dependent' => true,
                 'limit'     => 1
             ]);
             

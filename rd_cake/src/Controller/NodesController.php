@@ -161,6 +161,10 @@ class NodesController extends AppController {
         $cdata['new_server_status'] = 'awaiting';
 
         $unknownEntity = $this->{'UnknownNodes'}->newEntity($cdata);
+        //Keep 'modified' as the node's last contact (the GUIs show it as such): no Timestamp for this save
+        if($this->{'UnknownNodes'}->hasBehavior('Timestamp')){
+            $this->{'UnknownNodes'}->removeBehavior('Timestamp');
+        }
 
         if ($this->{'UnknownNodes'}->save($unknownEntity)) {
             $this->set([
@@ -179,6 +183,10 @@ class NodesController extends AppController {
         $cdata['new_mode_status'] = 'awaiting';
 
         $unknownEntity = $this->{'UnknownNodes'}->newEntity($cdata);
+        //Keep 'modified' as the node's last contact (the GUIs show it as such): no Timestamp for this save
+        if($this->{'UnknownNodes'}->hasBehavior('Timestamp')){
+            $this->{'UnknownNodes'}->removeBehavior('Timestamp');
+        }
 
         if ($this->{'UnknownNodes'}->save($unknownEntity)) {
             $this->set([

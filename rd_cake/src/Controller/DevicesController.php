@@ -296,12 +296,16 @@ class DevicesController extends AppController{
 			throw new MethodNotAllowedException();
 		}
 		$req_d  = $this->request->getData();
+		//The devices' owners must be in the request's cloud
+		$ids    = isset($req_d['id']) ? [$req_d['id']] : array_column(array_filter($req_d,'is_array'),'id');
+		if(!$this->_in_cloud('Devices',$ids,'PermanentUsers')){
+		    return;
+		}
 	    if(isset($req_d['id'])){   //Single item delete
 	           
             $entity     = $this->{$this->main_model}->get($req_d['id'], [
                 'contain' => ['PermanentUsers']
             ]);   
-            $cloud_id   = $entity->permanent_user->cloud_id; //FIXME FOR CLOUD PERMISSION           
             $this->{$this->main_model}->delete($entity);
    
         }else{                          //Assume multiple item delete
@@ -309,7 +313,6 @@ class DevicesController extends AppController{
                 $entity     = $this->{$this->main_model}->get($d['id'],[
                     'contain' => ['PermanentUsers']
                 ]);  
-                $cloud_id   = $entity->permanent_user->cloud_id; //FIXME FOR CLOUD PERMISSION                  
               	$this->{$this->main_model}->delete($entity);
             }
         }
@@ -449,7 +452,31 @@ class DevicesController extends AppController{
             }  
         }
         
+        //The device and its (new) owner must be in the request's cloud
+        if(!$this->_in_cloud('Devices',[$req_d['id'] ?? 0],'PermanentUsers')){
+            return;
+        }
+        if((isset($req_d['permanent_user_id']))&&(!$this->_in_cloud('PermanentUsers',[$req_d['permanent_user_id']]))){
+            return;
+        }
+        
+        //always_active: no dates (FreeRadiusBehavior drops the radcheck dates)
+        if(isset($req_d['always_active'])&&(!in_array($req_d['always_active'], ['null','0',0,false,'false',''], true))){
+            $req_d['from_date'] = null;
+            $req_d['to_date']   = null;
+        }
+        
         $entity = $this->{$this->main_model}->get($req_d['id']);
+        
+        //A new owner in another realm moves the device to that realm (realm, realm_id and so Rd-Realm)
+        if((isset($req_d['permanent_user_id']))&&($req_d['permanent_user_id'] != $entity->permanent_user_id)){
+            $e_owner = $this->fetchTable('PermanentUsers')->find()->contain(['Realms'])->where(['PermanentUsers.id' => $req_d['permanent_user_id']])->first();
+            if(($e_owner)&&($e_owner->real_realm)){
+                $req_d['realm_id']  = $e_owner->real_realm->id;
+                $req_d['realm']     = $e_owner->real_realm->name;
+            }
+        }
+        
         $this->{$this->main_model}->patchEntity($entity, $req_d);
      
         if ($this->{$this->main_model}->save($entity)) {

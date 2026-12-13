@@ -126,6 +126,12 @@ class ApProfilesController extends AppController {
        	$cloud_id = $req_q['cloud_id'];
         $query 	  = $this->{$this->main_model}->find();      
         $this->CommonQueryFlat->build_cloud_query($query,$cloud_id,['Aps']);
+        
+        //ap_count is not a column: sort on the number of APs
+        if(($req_q['sort'] ?? '') == 'ap_count'){
+            $dir = (strtoupper($req_q['dir'] ?? 'ASC') == 'DESC') ? 'DESC' : 'ASC';
+            $query->orderBy(['(SELECT COUNT(*) FROM aps WHERE aps.ap_profile_id = ApProfiles.id)' => $dir, 'ApProfiles.name' => 'ASC'], true);
+        }
 
         //===== PAGING (MUST BE LAST) ======
         $limit  = 50;   //Defaults
@@ -133,9 +139,9 @@ class ApProfilesController extends AppController {
         $offset = 0;
 
         if(null !== $this->request->getQuery('limit')){
-            $limit  = $this->request->getQuery('limit');
-            $page   = $this->request->getQuery('page');
-            $offset = $this->request->getQuery('start');
+            $limit  = (int)$this->request->getQuery('limit');
+            $page   = (int)($this->request->getQuery('page') ?? 1);
+            $offset = (int)($this->request->getQuery('start') ?? 0);
         }
 
         $query->page($page);
@@ -162,12 +168,16 @@ class ApProfilesController extends AppController {
 			$aps_down   = 0;
 			$last_contact_in_words 	= "never";
             $last_contact_state 	= "never";
+            $last_contact           = null;
 			foreach($i->aps as $ap){
 			    //Get the 'dead_after' value
 			    $dead_after = $this->_get_dead_after($ap->ap_profile_id);
 			
 				$l_contact  = $ap->last_contact;
 				if($l_contact != null){
+				    if(($last_contact === null)||($l_contact > $last_contact)){
+				        $last_contact = $l_contact; //The profile's last contact is its most recent AP's
+				    }
 			        $last_timestamp = strtotime($l_contact);
 	                if($last_timestamp+$dead_after <= $now){
 	                    $aps_down++;
@@ -178,6 +188,11 @@ class ApProfilesController extends AppController {
 	                $aps_down++;
 	            }				
 				$ap_count++;
+			}
+			
+			if($last_contact !== null){
+			    $last_contact_in_words  = $this->TimeCalculations->time_elapsed_string($last_contact);
+			    $last_contact_state     = ($aps_up > 0) ? 'online' : 'offline';
 			}
 			
 			$meta_ap_total = $meta_ap_total+$ap_count;
@@ -258,10 +273,14 @@ class ApProfilesController extends AppController {
         $user_id   	= $user['id'];
         $fail_flag 	= false;
         $req_d 		= $this->request->getData();
+        $ids        = isset($req_d['id']) ? [$req_d['id']] : array_column(array_filter($req_d,'is_array'),'id');
+        if(!$this->_in_cloud('ApProfiles',$ids)){
+            return;
+        }
 
 	    if(isset($req_d['id'])){   //Single item delete
     
-            $entity     = $this->{$this->main_model}->get($this->$req_d['id']);   
+            $entity     = $this->{$this->main_model}->get($req_d['id']);   
             $this->{$this->main_model}->delete($entity);
 
    
@@ -986,7 +1005,11 @@ class ApProfilesController extends AppController {
         }
 
 		$req_d 		= $this->request->getData();
-		$cloud_id   = $req_d['cloud_id'];
+		//The AP profile must be in the request's cloud; the cloud_id comes from that profile, not from the POST body
+		if(!$this->_in_cloud('ApProfiles',[$req_d['ap_profile_id'] ?? 0])){
+		    return;
+		}
+		$cloud_id   = $this->{'ApProfiles'}->get($req_d['ap_profile_id'])->cloud_id;
 		
 		$check_items = [
 			'apply_firewall_profile',
@@ -1114,7 +1137,7 @@ class ApProfilesController extends AppController {
 			    $ent_cp = $this->ApProfileExitCaptivePortals->newEntity($req_d);
 			    
 			    if(!($this->ApProfileExitCaptivePortals->save($ent_cp))){
-                    $this->{'ApProfileExits'}->delete($entity);
+                    $this->{'ApProfileExits'}->delete($exitEntity);
                     $message = __('Could not update item');
                     $this->JsonErrors->entityErros($ent_cp,$message); 
                     return;
@@ -1215,7 +1238,14 @@ class ApProfilesController extends AppController {
         if ($this->request->is('post')) {
         
         	$req_d 			= $this->request->getData();
-        	$cloud_id       = $req_d['cloud_id'];
+        	//The exit (and a new AP profile, if sent) must be in the request's cloud; the cloud_id comes from the exit's profile, not from the POST body
+        	if(!$this->_in_cloud('ApProfileExits',[$req_d['id'] ?? 0],'ApProfiles')){
+        	    return;
+        	}
+        	if((isset($req_d['ap_profile_id']))&&(!$this->_in_cloud('ApProfiles',[$req_d['ap_profile_id']]))){
+        	    return;
+        	}
+        	$cloud_id       = $this->fetchTable('ApProfileExits')->find()->contain(['ApProfiles'])->where(['ApProfileExits.id' => $req_d['id']])->first()->ap_profile->cloud_id;
         	$g_check_items 	= [
 				'apply_firewall_profile',
 				'apply_sqm_profile',
@@ -1241,12 +1271,12 @@ class ApProfilesController extends AppController {
             if($this->request->getData('type') == 'openvpn_bridge'){
                 
                 //We will only do the following if the selected OpenvpnServer changed
-                $q_exit             = $this->ApProfileExits->find()->where(['ApProfileExits' => $this->request->getData('id')]);
+                $q_exit             = $this->ApProfileExits->find()->where(['ApProfileExits.id' => $this->request->getData('id')])->first();
                 $current_server_id  = $q_exit->openvpn_server_id;
                 $server_id          = $this->request->getData('openvpn_server_id');
                 $ap_profile_exit_id = $this->request->getData('id');
                 
-                if($current_server_id !== $server_id){
+                if((int)$current_server_id !== (int)$server_id){
                     //Update current list 
                     $current_aps = $this->OpenvpnServerClients->find()->where([
                         'OpenvpnServerClients.openvpn_server_id'     => $current_server_id,
@@ -1271,13 +1301,9 @@ class ApProfilesController extends AppController {
                             }
                         }      
                         //Update the record
-                        $d_apdate                       = [];
-                        $d_update['id']                 = $ap->id;
-                        $d_update['openvpn_server_id']  = $server_id;
-                        $d_update['ip_address']         = $next_ip;
-
-                        $dUpdateEntity = $this->OpenvpnServerClients->newEntity($d_apdate);
-                        $this->OpenvpnServerClients->save($dUpdateEntity);
+                        $ap->openvpn_server_id  = $server_id;
+                        $ap->ip_address         = $next_ip;
+                        $this->OpenvpnServerClients->save($ap);
                     }          
                 }            
             }
@@ -1837,7 +1863,7 @@ class ApProfilesController extends AppController {
     }
        
     public function  apProfileSettingsView(){   
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   //If not a valid user
             return;
         }
@@ -1845,7 +1871,10 @@ class ApProfilesController extends AppController {
         $data 	= [];
         $req_q  = $this->request->getQuery();
 
-        $id = $req_q['ap_profile_id'];         
+        $id = $req_q['ap_profile_id'];
+        if(!$this->_in_cloud('ApProfiles',[$id])){
+            return;
+        }         
         $q  = $this->{'ApProfiles'}->find()->where(['ApProfiles.id' => $id ])->first(); 
         
         if($q){
@@ -1863,12 +1892,15 @@ class ApProfilesController extends AppController {
     
     public function apProfileSettingsEdit(){
     
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   //If not a valid user
             return;
         }
         $user_id    = $user['id'];        
-        $cdata 		= $this->request->getData();      
+        $cdata 		= $this->request->getData();
+        if(!$this->_in_cloud('ApProfiles',[$cdata['ap_profile_id'] ?? null])){
+            return;
+        }      
         $check_items = [
 			'enable_overviews',
 			'enable_alerts'		
@@ -1887,8 +1919,10 @@ class ApProfilesController extends AppController {
         }
          
         if ($this->request->is('post')) {
-            $e = $this->{$this->main_model}->get($cdata['ap_profile_id']);        
-            $this->{$this->main_model}->patchEntity($e, $cdata);
+            $e = $this->{$this->main_model}->get($cdata['ap_profile_id']);
+            //Only the fields of this form (not token, cloud_id, id ...)
+            $p_data = array_intersect_key($cdata, array_flip(['name','enable_overviews','enable_alerts']));        
+            $this->{$this->main_model}->patchEntity($e, $p_data);
             if($this->{$this->main_model}->save($e)){
                 $this->set([
                     'success' => true
@@ -2696,6 +2730,10 @@ class ApProfilesController extends AppController {
         $fail_flag  = false;
 
         $cdata = $this->request->getData();
+        $ids   = isset($cdata['id']) ? [$cdata['id']] : array_column(array_filter($cdata,'is_array'),'id');
+        if(!$this->_in_cloud('Aps',$ids,'ApProfiles')){
+            return;
+        }
 	    if(isset($cdata['id'])){   //Single item delete
             $message  = "Single item ". $cdata['id'];
 
@@ -3152,11 +3190,21 @@ class ApProfilesController extends AppController {
         }
         
         $this->Aps      = $this->fetchTable('Aps');
+        
+        if(!$this->_in_cloud('ApProfiles',[$this->request->getData('ap_profile_id') ?? 0])){
+            return;
+        }
                
         $tmpName    = $_FILES['csv_file']['tmp_name'];
-        $csvAsArray = array_map('str_getcsv', file($tmpName));        
-        foreach ($csvAsArray as $index => $row) {         
-            if($this->_testCsvRow($row)){    
+        $csvAsArray = array_map('str_getcsv', file($tmpName));
+        $added      = [];   //Report per row (line is 1-based, as in the file)
+        $skipped    = [];        
+        foreach ($csvAsArray as $index => $row) {
+            $valid = $this->_testCsvRow($row);
+            if(!$valid){
+                $skipped[] = ['line' => $index+1, 'name' => $row[0] ?? '', 'mac' => $row[3] ?? '', 'reason' => __('Not a valid row (name, AP hardware, MAC)')];
+            }         
+            if($valid){    
                 $ap_data    = [
                     'ap_profile_id' => $this->request->getData('ap_profile_id'),
                     'name'          => $row[0],
@@ -3167,13 +3215,21 @@ class ApProfilesController extends AppController {
                 $ap_e  = $this->{'Aps'}->newEntity($ap_data);
                 if($this->{'Aps'}->save($ap_e)){      
                     $this->_ssidOverrides($ap_e,$row);
-                    $this->_radioSettings($ap_e,$row);                
+                    $this->_radioSettings($ap_e,$row);
+                    $added[] = ['line' => $index+1, 'id' => $ap_e->id, 'name' => $row[0], 'mac' => $row[3]];                
+                }else{
+                    $reasons = [];
+                    foreach($ap_e->getErrors() as $field => $errs){
+                        $reasons[] = $field.': '.implode(', ', (array)$errs);
+                    }
+                    $skipped[] = ['line' => $index+1, 'name' => $row[0], 'mac' => $row[3], 'reason' => implode('; ', $reasons)];
                 }                                   
             }        
         }
     
         $this->set([
-            'success' => true
+            'success'   => true,
+            'data'      => ['added' => $added, 'skipped' => $skipped]
         ]);
         $this->viewBuilder()->setOption('serialize', true);      
     }

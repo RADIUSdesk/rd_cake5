@@ -25,6 +25,14 @@ class ProfileComponentsTable extends Table{
             'sort'          => ['Radgroupreplies.groupname' => 'ASC'],
             'dependent'     => true
         ]);
+        
+        //The profiles that use this component (radusergroup rows: groupname = component name)
+        $this->hasMany('Radusergroups', [
+            'className'     => 'Radusergroups',
+            'foreignKey'	=> 'groupname',
+            'bindingKey'    => 'name',
+            'dependent'     => true
+        ]);
     }
     
     

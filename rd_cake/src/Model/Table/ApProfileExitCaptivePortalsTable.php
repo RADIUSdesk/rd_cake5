@@ -23,13 +23,6 @@ class ApProfileExitCaptivePortalsTable extends Table {
     public function validationDefault(Validator $validator):Validator{
         $validator
             ->notBlank('radius_nasid','Value is required')
-            ->add('name', [
-                'nameUnique' => [
-                    'message' => 'This value is already taken',
-                    'rule' => 'validateUnique',
-                    'provider' => 'table'
-                ]
-            ])
             ->notBlank('radius1', 'Value is required')
             ->notBlank('secret', 'Value is required')
             ->notBlank('uam_url', 'Value is required');

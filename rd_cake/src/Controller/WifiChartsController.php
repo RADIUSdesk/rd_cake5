@@ -125,10 +125,17 @@ class WifiChartsController extends AppController{
         }
         //-- END Tweaks for Modern --  
            
-       	if(isset($req_q['cloud_id'])){
-       		$cloud_id 	= $req_q['cloud_id'];
-       	}	
+       	//Same cloud_id the rights check used (POST body first, then query)
+       	$cloud_id = $req_d['cloud_id'] ?? $req_q['cloud_id'] ?? null;	
         
+       	//The AP and the mesh must be in this cloud
+       	if((isset($req_d['ap_id']))&&(!$this->_in_cloud('Aps',[$req_d['ap_id']],'ApProfiles'))){
+       	    return;
+       	}
+       	if((isset($req_d['mesh_id']))&&(!$this->_in_cloud('Meshes',[$req_d['mesh_id']]))){
+       	    return;
+       	}
+       	
        	$ap_profile_id = false;
        	if(isset($req_d['ap_id'])){      	
        		$e_ap 			= $this->{'Aps'}->find()->where(['Aps.id' => $req_d['ap_id']])->first();
@@ -252,10 +259,17 @@ class WifiChartsController extends AppController{
         }
         //-- END Tweaks for Modern --  
            
-       	if(isset($req_q['cloud_id'])){
-       		$cloud_id 	= $req_q['cloud_id'];
-       	}	
+       	//Same cloud_id the rights check used (POST body first, then query)
+       	$cloud_id = $req_d['cloud_id'] ?? $req_q['cloud_id'] ?? null;	
        	       	
+       	//The AP and the mesh must be in this cloud
+       	if((isset($req_d['ap_id']))&&(!$this->_in_cloud('Aps',[$req_d['ap_id']],'ApProfiles'))){
+       	    return;
+       	}
+       	if((isset($req_d['mesh_id']))&&(!$this->_in_cloud('Meshes',[$req_d['mesh_id']]))){
+       	    return;
+       	}
+       	
        	$ap_profile_id = false;
        	if(isset($req_d['ap_id'])){      	
        		$e_ap 			= $this->{'Aps'}->find()->where(['Aps.id' => $req_d['ap_id']])->first();
@@ -387,10 +401,17 @@ class WifiChartsController extends AppController{
         }
         //-- END Tweaks for Modern --       
         
-        if(isset($req_q['cloud_id'])){
-       		$cloud_id 	= $req_q['cloud_id'];
-       	}
+       	//Same cloud_id the rights check used (POST body first, then query)
+       	$cloud_id = $req_d['cloud_id'] ?? $req_q['cloud_id'] ?? null;
        	      	      	
+       	//The AP and the mesh must be in this cloud
+       	if((isset($req_d['ap_id']))&&(!$this->_in_cloud('Aps',[$req_d['ap_id']],'ApProfiles'))){
+       	    return;
+       	}
+       	if((isset($req_d['mesh_id']))&&(!$this->_in_cloud('Meshes',[$req_d['mesh_id']]))){
+       	    return;
+       	}
+       	
        	$ap_profile_id = false;
        	if(isset($req_d['ap_id'])){      	
        		$e_ap 			= $this->{'Aps'}->find()->where(['Aps.id' => $req_d['ap_id']])->first();

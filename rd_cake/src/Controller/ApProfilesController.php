@@ -168,12 +168,16 @@ class ApProfilesController extends AppController {
 			$aps_down   = 0;
 			$last_contact_in_words 	= "never";
             $last_contact_state 	= "never";
+            $last_contact           = null;
 			foreach($i->aps as $ap){
 			    //Get the 'dead_after' value
 			    $dead_after = $this->_get_dead_after($ap->ap_profile_id);
 			
 				$l_contact  = $ap->last_contact;
 				if($l_contact != null){
+				    if(($last_contact === null)||($l_contact > $last_contact)){
+				        $last_contact = $l_contact; //The profile's last contact is its most recent AP's
+				    }
 			        $last_timestamp = strtotime($l_contact);
 	                if($last_timestamp+$dead_after <= $now){
 	                    $aps_down++;
@@ -184,6 +188,11 @@ class ApProfilesController extends AppController {
 	                $aps_down++;
 	            }				
 				$ap_count++;
+			}
+			
+			if($last_contact !== null){
+			    $last_contact_in_words  = $this->TimeCalculations->time_elapsed_string($last_contact);
+			    $last_contact_state     = ($aps_up > 0) ? 'online' : 'offline';
 			}
 			
 			$meta_ap_total = $meta_ap_total+$ap_count;

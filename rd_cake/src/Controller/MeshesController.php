@@ -1218,6 +1218,15 @@ class MeshesController extends AppController{
             foreach($fields as $item){
                 $data['MeshExit']["$item"] = $ent_me->mesh_exit_captive_portal->{"$item"};
             }
+            //The login page linked to this exit's NAS-ID (DynamicPairs nasid = radius_nasid, as auto_login_page adds it)
+            $e_pair = $this->fetchTable('DynamicPairs')->find()
+                ->contain(['DynamicDetails'])
+                ->where(['DynamicPairs.name' => 'nasid','DynamicPairs.value' => $ent_me->mesh_exit_captive_portal->radius_nasid])
+                ->first();
+            if($e_pair){
+                $data['MeshExit']['dynamic_detail_id']  = $e_pair->dynamic_detail_id;
+                $data['MeshExit']['dynamic_detail']     = $e_pair->dynamic_detail ? $e_pair->dynamic_detail->name : null;
+            }
             //Upstream VLAN id (if applicable)
             if($ent_me->mesh_exit_captive_portal->mesh_exit_upstream_id){
                 $data['MeshExit']['mesh_exit_upstream_id'] = $ent_me->mesh_exit_captive_portal->mesh_exit_upstream_id;

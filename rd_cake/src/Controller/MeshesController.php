@@ -97,7 +97,7 @@ class MeshesController extends AppController{
         $query 	  = $this->{$this->main_model}->find();      
         $this->CommonQueryFlat->build_cloud_query($query,$cloud_id,['Nodes']);
                 
-        $q_no_lomits = $query;
+        $q_no_lomits = clone $query; //A copy: paging below must not limit the totals
 
         //===== PAGING (MUST BE LAST) ======
         $limit = 50;   //Defaults
@@ -121,6 +121,7 @@ class MeshesController extends AppController{
 
         foreach ($q_r as $i) {     
 			$now		= time();
+			$mesh_dead_after = $this->_getMeshDeadAfter($i->id); //Same as mesh-reports/overview
 			$node_count = 0;
 			$nodes_up	= 0;
 			$nodes_down	= 0;
@@ -134,7 +135,7 @@ class MeshesController extends AppController{
 			    $l_contact      = $node->last_contact;
 			    if($l_contact != null){
 			        $last_timestamp = strtotime($l_contact);
-	                if($last_timestamp+$this->node_dead_after <= $now){
+	                if($last_timestamp+$mesh_dead_after <= $now){
 	                    $nodes_down++;
 	                }else{
 					    $nodes_up++; 
@@ -190,7 +191,12 @@ class MeshesController extends AppController{
         }
         $meshes_up  = $q_no_lomits->where(['Meshes.last_contact >=' => $ft_dead])->count();
         $nodes_total= $this->{'Nodes'}->find()->where(['Nodes.mesh_id IN' => $mesh_ids])->count();
-        $nodes_up   = $this->{'Nodes'}->find()->where(['Nodes.mesh_id IN' => $mesh_ids,'last_contact >=' => $ft_dead])->count();
+        //Each mesh with its own dead_after (as in the rows and mesh-reports/overview)
+        $nodes_up   = 0;
+        foreach($meshes_total as $m){
+            $m_dead   = DateTime::now()->subSeconds((int)$this->_getMeshDeadAfter($m->id));
+            $nodes_up = $nodes_up + $this->{'Nodes'}->find()->where(['Nodes.mesh_id' => $m->id,'Nodes.last_contact >=' => $m_dead])->count();
+        }
 
         //___ FINAL PART ___
         $this->set([
@@ -3413,6 +3419,24 @@ class MeshesController extends AppController{
             }
         }
         return $data;
+    }
+
+    //The dead_after mesh-reports/overview uses for a mesh's nodes
+    private function _getMeshDeadAfter($mesh_id){
+        $data       = Configure::read('common_node_settings'); //Read the defaults
+        $dead_after = $this->_getDefaultDeadAfter();
+        if((isset($data['report_adv_enable']))&&($data['report_adv_enable']==true)){
+            $dead_after = $data['report_adv_full'];
+        }
+        $n_s = $this->{'NodeSettings'}->find()->where(['NodeSettings.mesh_id' => $mesh_id])->first();
+        if($n_s){
+            if($n_s->report_adv_enable == true){
+                $dead_after = $n_s->report_adv_full;
+            }else{
+                $dead_after = $n_s->heartbeat_dead_after;
+            }
+        }
+        return $dead_after;
     }
 
     private function _getDefaultDeadAfter(){   

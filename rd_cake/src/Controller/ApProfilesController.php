@@ -126,6 +126,12 @@ class ApProfilesController extends AppController {
        	$cloud_id = $req_q['cloud_id'];
         $query 	  = $this->{$this->main_model}->find();      
         $this->CommonQueryFlat->build_cloud_query($query,$cloud_id,['Aps']);
+        
+        //ap_count is not a column: sort on the number of APs
+        if(($req_q['sort'] ?? '') == 'ap_count'){
+            $dir = (strtoupper($req_q['dir'] ?? 'ASC') == 'DESC') ? 'DESC' : 'ASC';
+            $query->orderBy(['(SELECT COUNT(*) FROM aps WHERE aps.ap_profile_id = ApProfiles.id)' => $dir, 'ApProfiles.name' => 'ASC'], true);
+        }
 
         //===== PAGING (MUST BE LAST) ======
         $limit  = 50;   //Defaults
@@ -133,9 +139,9 @@ class ApProfilesController extends AppController {
         $offset = 0;
 
         if(null !== $this->request->getQuery('limit')){
-            $limit  = $this->request->getQuery('limit');
-            $page   = $this->request->getQuery('page');
-            $offset = $this->request->getQuery('start');
+            $limit  = (int)$this->request->getQuery('limit');
+            $page   = (int)($this->request->getQuery('page') ?? 1);
+            $offset = (int)($this->request->getQuery('start') ?? 0);
         }
 
         $query->page($page);

@@ -75,31 +75,52 @@ class RealmPasspointProfilesController extends AppController{
         	    return;
         	}
         	
-        	$entity = $this->{$this->main_model}->find()->where(['RealmPasspointProfiles.realm_id' => $realm_id])->first();
-        	if($entity){      	
-        	    $items = ['RealmPasspointNaiRealms','RealmPasspointRcois'];
-                foreach ($items as $item) {
-                    $this->{"$item"}->deleteAll(["realm_passpoint_profile_id" =>$entity->id]);
-                }     	
-        	    $this->{$this->main_model}->patchEntity($entity, $req_d);    	           	
-        	}else{       	
-        	    $entity = $this->{$this->main_model}->newEntity($req_d);       	
+        	//Validate the RCOIs first: 3 to 15 octets in hex (as hostapd's roaming_consortium takes them)
+        	foreach(preg_grep('/^rcoi_id_(add|edit)_\d+$/', array_keys($req_d)) as $key){
+        	    if(!preg_match('/^([0-9a-fA-F]{2}){3,15}$/', (string)$req_d[$key])){
+        	        $this->JsonErrors->errorMessage(__('An RCOI ID must be 3 to 15 octets in hexadecimal (e.g. 5A03BA)'));
+        	        $this->viewBuilder()->setOption('serialize', true);
+        	        return;
+        	    }
         	}
         	
-        	if ($this->{$this->main_model}->save($entity)) {        	
-        	    $bool_flag = $this->_add_new_data($req_d, $entity);
-                if($bool_flag){            	    
-                    $this->set([
-                        'success' => true
-                    ]);
-                } else {
-                    $message = __('Domain item could not be created');
-                    $this->JsonErrors->errorMessage($message);
-                }
-            } else {
-                $message = __('Could not update item');
+        	//All or nothing: the profile, its NAI realms and its RCOIs
+        	$entity  = null;
+        	$failure = false;
+        	$conn    = $this->{$this->main_model}->getConnection();
+        	$saved   = $conn->transactional(function() use ($req_d, $realm_id, &$entity, &$failure){
+            	$entity = $this->{$this->main_model}->find()->where(['RealmPasspointProfiles.realm_id' => $realm_id])->first();
+            	if($entity){      	
+            	    $items = ['RealmPasspointNaiRealms','RealmPasspointRcois'];
+                    foreach ($items as $item) {
+                        $this->{"$item"}->deleteAll(["realm_passpoint_profile_id" =>$entity->id]);
+                    }     	
+            	    $this->{$this->main_model}->patchEntity($entity, $req_d);    	           	
+            	}else{       	
+            	    $entity = $this->{$this->main_model}->newEntity($req_d);       	
+            	}
+            	if (!$this->{$this->main_model}->save($entity)) {
+            	    $failure = 'profile';
+            	    return false;
+            	}
+            	if(!$this->_add_new_data($req_d, $entity)){
+            	    $failure = 'items';
+            	    return false;
+            	}
+            	return true;
+        	});
+        	
+        	if($saved){
+        	    $this->set([
+                    'success' => true
+                ]);
+        	}elseif($failure == 'items'){
+        	    $message = __('Domain item could not be created');
+                $this->JsonErrors->errorMessage($message);
+        	}else{
+        	    $message = __('Could not update item');
                 $this->JsonErrors->entityErros($entity,$message);
-            }       	
+        	}       	
         }
         $this->viewBuilder()->setOption('serialize', true);  
     }

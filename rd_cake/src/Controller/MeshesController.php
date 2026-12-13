@@ -476,6 +476,9 @@ class MeshesController extends AppController{
 		        }
                                 
                 $this->viewBuilder()->setOption('serialize', true);
+            }else{
+                $message = __('Could not update item');
+                $this->JsonErrors->entityErros($entity,$message);
             }
         } 
     }
@@ -2161,6 +2164,9 @@ class MeshesController extends AppController{
                     'success' => true
                 ]);
                 $this->viewBuilder()->setOption('serialize', true);
+            }else{
+                $message = __('Could not update item');
+                $this->JsonErrors->entityErros($ent_setting,$message);
             }
         }
     }

@@ -464,6 +464,9 @@ class DynamicClientsController extends AppController{
                     'success' => true
                 ]);
                 $this->viewBuilder()->setOption('serialize', true);
+            }else{
+                $message = __('Could not update item');
+                $this->JsonErrors->entityErros($modelEntity,$message);
             }        
         }
     }

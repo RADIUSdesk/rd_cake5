@@ -90,7 +90,7 @@ class AppController extends Controller
     }
     
     //Dec 2026 -- Check that every record (by id) belongs to the cloud of the request.
-    //$cloudPath is the association whose cloud_id counts (e.g. 'Realms' for a RealmVlan) or null for the model's own cloud_id.
+    //$cloudPath is the association whose cloud_id counts (e.g. 'Realms' for a RealmVlan, 'Aps.ApProfiles' for an IperfTest) or null for the model's own cloud_id.
     //Sets a failure reply and returns false when one of them does not.
     protected function _in_cloud($model, $ids, $cloudPath = null){
 
@@ -104,9 +104,10 @@ class AppController extends Controller
             $table  = $this->fetchTable($model);
             $query  = $table->find()->where([$model.'.id IN' => $ids]);
             $field  = $model.'.cloud_id';
-            if($cloudPath){
+            if($cloudPath){ //e.g. 'Meshes' or 'Aps.ApProfiles' (the last one holds the cloud_id)
                 $query->contain([$cloudPath]);
-                $field = $cloudPath.'.cloud_id';
+                $parts = explode('.',$cloudPath);
+                $field = end($parts).'.cloud_id';
             }
             $ok = ($query->where([$field => $cloud_id])->count() == count($ids));
         }

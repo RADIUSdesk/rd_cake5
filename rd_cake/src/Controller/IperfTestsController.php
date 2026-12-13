@@ -263,7 +263,17 @@ class IperfTestsController extends AppController{
 			throw new MethodNotAllowedException();
 		}
 		
+		$user = $this->_ap_right_check();
+        if(!$user){
+            return;
+        }
+		
         $req_d		= $this->request->getData();
+        $fail_flag  = false;
+        $ids        = isset($req_d['id']) ? [$req_d['id']] : array_column(array_filter($req_d,'is_array'),'id');
+        if(!$this->_in_cloud('IperfTests',$ids,'Aps.ApProfiles')){
+            return;
+        }
         
 	    if(isset($req_d['id'])){   //Single item delete     
             $entity     = $this->IperfTests->get($req_d['id']);              

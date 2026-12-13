@@ -322,6 +322,11 @@ class RealmsController extends AppController{
         }
         		
 		$req_d		= $this->request->getData();
+		//Only realms of the request's cloud (a realm delete now also deletes its users, vouchers and devices)
+		$ids        = isset($req_d['id']) ? [$req_d['id']] : array_column(array_filter($req_d,'is_array'),'id');
+		if(!$this->_in_cloud('Realms',$ids)){
+		    return;
+		}
 			
 	    if(isset($req_d['id'])){   //Single item delete       
             $entity     = $this->{$this->main_model}->get($req_d['id']);   

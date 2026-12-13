@@ -2343,6 +2343,26 @@ class MeshesController extends AppController{
                 $ent_mwan           = $this->{'NodeConnectionSettings'}->newEntity($d_mwan);  
                 $this->{'NodeConnectionSettings'}->save($ent_mwan);                 
             }
+            
+            //Reboot settings (as mesh-node-edit saves them)
+            if(isset($req_d['chk_no_controller'])){
+                $d_rbt = [
+                    'node_id'   => $new_id,
+                    'grouping'  => 'reboot_setting',
+                    'name'      => 'controller_reboot_time',
+                    'value'     => $req_d['controller_reboot_time']
+                ];
+                $this->{'NodeConnectionSettings'}->save($this->{'NodeConnectionSettings'}->newEntity($d_rbt));
+            }
+            if(isset($req_d['chk_daily_reboot'])){
+                $d_rbt = [
+                    'node_id'   => $new_id,
+                    'grouping'  => 'reboot_setting',
+                    'name'      => 'reboot_at',
+                    'value'     => $req_d['reboot_at']
+                ];
+                $this->{'NodeConnectionSettings'}->save($this->{'NodeConnectionSettings'}->newEntity($d_rbt));
+            }
                                       
             if (array_key_exists('static_entries', $req_d)) {
                 foreach($req_d['static_entries'] as $e){
@@ -2483,6 +2503,16 @@ class MeshesController extends AppController{
 		            $req_d[$i] = 0;
 		        }
 		    }
+
+			//No mesh_id (or an empty one): the node stays in its own mesh
+			if((!isset($req_d['mesh_id']))||($req_d['mesh_id'] === '')){
+			    $e_own = $this->{'Nodes'}->find()->where(['Nodes.id' => $req_d['id'] ?? 0])->first();
+			    if(!$e_own){
+			        $this->JsonErrors->errorMessage(__('Node not found'));
+			        return;
+			    }
+			    $req_d['mesh_id'] = $e_own->mesh_id;
+			}
 
 			if (array_key_exists('mesh_id', $req_d)) {
 				$new_mesh_id 	= $req_d['mesh_id'];

@@ -129,10 +129,18 @@ class IperfTestsController extends AppController{
        
     public function startTest(){
     
+        $user = $this->_ap_right_check();
+        if(!$user){
+            return;
+        }
+    
         $queryData  = $this->request->getQuery();
         $req_d 		= $this->request->getData();
         
         if(isset($req_d['dev_mode'])&& ($req_d['dev_mode'] == 'ap')){
+            if(!$this->_in_cloud('Aps',[$req_d['dev_id'] ?? 0],'ApProfiles')){
+                return;
+            }
             $this->apSpeedTest($req_d['dev_id']);          
         }
         
@@ -222,15 +230,17 @@ class IperfTestsController extends AppController{
         $ap         = $this->Aps->find()->where(['Aps.id' => $ap_id])->contain(['ApProfiles'])->first();       
         $queryData  = $this->request->getData();
         
-        $port       = $queryData['port'];
-        $protocol   = $queryData['protocol'];
-        $duration   = $queryData['duration'];
-        $streams    = $queryData['streams'];
+        //These go into a command line on the AP: numbers and tcp/udp only
+        $port       = (int)$queryData['port'];
+        $protocol   = ($queryData['protocol'] == 'udp') ? 'udp' : 'tcp';
+        $duration   = min(max((int)$queryData['duration'],1),60);
+        $streams    = min(max((int)$queryData['streams'],1),16);
         $ping       = '';
         if(isset($queryData['ping'])){
             $ping = 'ping';
         }
         
+        $srv = false;
         foreach($this->server_list as $server){
             if($server['id'] == $queryData['server']){
                 $srv = $server['name'];
@@ -238,7 +248,7 @@ class IperfTestsController extends AppController{
             }
         }
            	  	
-    	if($ap){ 
+    	if(($ap)&&($srv)){ 
     	    $cloud_id  = $ap->ap_profile->cloud_id;  	
     		$command   = "/etc/MESHdesk/utils/iperf_to_rd.lua $srv $port $protocol $duration $streams $ping"; //server port protocol duration streams ping
             $a_data    = [
@@ -246,7 +256,7 @@ class IperfTestsController extends AppController{
             	'command' 	=> $command, 
             	'action'	=> 'execute_and_reply',
 				'cloud_id'	=> $cloud_id,
-				'token'		=> $queryData['token'],
+				'token'		=> $queryData['token'] ?? $this->request->getQuery('token'),
 				'sel_language'	=> '4_4'
           	];                  	
           	$http 		= new Client();

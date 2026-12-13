@@ -363,6 +363,18 @@ class DynamicClientsController extends AppController{
                 }
             }
             $cdata['id'] = $modelEntity->id;
+            
+            //Mikrotik (mt_) and PSK (ppsk_) settings go to DynamicClientSettings (as edit does)
+            foreach(array_keys($cdata) as $key){
+                if(preg_match('/^(mt_)|(ppsk_)/',$key)){
+                    $setting = $this->{'DynamicClientSettings'}->newEntity([
+                        'name'              => $key,
+                        'value'             => $cdata[$key],
+                        'dynamic_client_id' => $modelEntity->id
+                    ]);
+                    $this->{'DynamicClientSettings'}->save($setting);
+                }
+            }
 
             //If it was an unknown attach - remove the unknown
             if($unknown_flag){

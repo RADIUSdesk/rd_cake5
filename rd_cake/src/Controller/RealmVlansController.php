@@ -184,7 +184,21 @@ class RealmVlansController extends AppController{
      
     private function _addOrEdit($type= 'add') {
     
+        //__ Authentication + Authorization __
+        $user = $this->_ap_right_check();
+        if(!$user){
+            return;
+        }
+    
     	$req_d	= $this->request->getData();  	
+    	
+    	//The item (when editing) and the realm must be in this cloud
+    	if(($type == 'edit')&&(!$this->_in_cloud('RealmVlans',[$req_d['id'] ?? null],'Realms'))){
+    	    return;
+    	}
+    	if((($type == 'add')||(isset($req_d['realm_id'])))&&(!$this->_in_cloud('Realms',[$req_d['realm_id'] ?? 0]))){
+    	    return;
+    	}
        
         if($type == 'add'){ 
             //Unset the ID in the request data (if the call has it though it should not include an ID) 02-Jun-2022
@@ -253,6 +267,10 @@ class RealmVlansController extends AppController{
             return;
         }
         $req_d		= $this->request->getData();
+        $ids        = isset($req_d['id']) ? [$req_d['id']] : array_column(array_filter($req_d,'is_array'),'id');
+        if(!$this->_in_cloud('RealmVlans',$ids,'Realms')){
+            return;
+        }
 
         $user_id   = $user['id'];
         $fail_flag = false;

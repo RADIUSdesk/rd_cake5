@@ -211,6 +211,7 @@ class MeshReportsController extends AppController {
             $hw_human   = $hardware["$hw_id"]['name'];  //Human name for Hardware
             $hw_photo   = $hardware["$hw_id"]['photo_file_name'];  //Human name for Hardware
             $i->url     = "/cake4/rd_cake/img/hardwares/".$hw_photo;
+            $i->hardware_name = $hw_human;
             $i->last_contact_human = $this->TimeCalculations->time_elapsed_string($l_contact);
             
             $i->shape   = 'circle';
@@ -250,7 +251,7 @@ class MeshReportsController extends AppController {
                     $c = $this->green;
 
                     //5G we make blue
-                    if (($n->hwmode == '11a')||($n->hwmode == '11na')) {
+                    if (in_array($n->hwmode,['11a','11na','11ac'])) {
                         $c = $this->dark_blue;
                     }
 
@@ -264,7 +265,7 @@ class MeshReportsController extends AppController {
                     $c              = $this->grey; //Default
 
                     //5G we make blue
-                    if (($n->hwmode == '11a')||($n->hwmode == '11na')) {
+                    if (in_array($n->hwmode,['11a','11na','11ac'])) {
                         $c = $this->blue_grey;
                     }
 

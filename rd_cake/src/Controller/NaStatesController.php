@@ -28,7 +28,7 @@ class NaStatesController extends AppController {
     protected NaStatesTable $NaStates;
     protected UsersTable $Users;
 
-    public function initialize(){
+    public function initialize():void{
         parent::initialize();
         $this->NaStates     = $this->fetchTable('NaStates');
         $this->Users        = $this->fetchTable('Users');

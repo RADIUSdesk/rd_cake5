@@ -1519,7 +1519,6 @@ class MeshReportsController extends AppController {
         $q_r = $this->Nodes->find()
             ->contain([
                 'NodeSystems', 'NodeLoads', 
-                'NodeActions' => ['sort' => ['NodeActions.id' => 'DESC']], 
                 'NodeNeighbors',
                 'NodeUptmHistories',
                 'NodeConnectionSettings'
@@ -1529,6 +1528,9 @@ class MeshReportsController extends AppController {
         $hardware   = $this->_make_hardware_lookup();
 
         foreach ($q_r as $i) {
+            //Only the node's latest command (was every node_action ever; only the latest is used)
+            $last_na    = $this->NodeActions->find()->where(['NodeActions.node_id' => $i->id])->orderBy(['NodeActions.id' => 'DESC'])->first();
+            $i->node_actions = $last_na ? [$last_na] : [];
             $l_contact  = $i->last_contact;
             $hw_id      = $i->hardware;
             $config_fetched = $i->config_fetched;

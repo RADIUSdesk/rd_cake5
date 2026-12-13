@@ -1281,7 +1281,7 @@ class MeshesController extends AppController{
         $this->MeshExits       = $this->fetchTable('MeshExits');
         $req_d		= $this->request->getData();
         $req_q		= $this->request->getQuery();
-        $cloud_id   = $req_q['cloud_id'];
+        $cloud_id   = $req_d['cloud_id'] ?? $req_q['cloud_id'] ?? null; //Form posts carry it in the body, JSON posts in the query
 
 	    if(isset($req_d['id'])){   //Single item delete
             $entity     = $this->{'MeshExits'}->get($req_d['id']);

@@ -193,6 +193,11 @@ class CommonQueryFlatComponent extends Component {
 		
 		//print_r($sort);
 		//print_r($dir);
+		//The sort column comes from the request and goes into ORDER BY as is: only allow a (Model.)column name
+		if(($sort !== 'INET_ATON(static_ip)')&&(!preg_match('/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)?$/', (string)$sort))){
+		    $sort = $model.'.'.$default_column;
+		}
+		$dir = (strtoupper((string)$dir) == 'DESC') ? 'DESC' : 'ASC';
 		$query->orderBy([$sort => $dir]);
     }
     

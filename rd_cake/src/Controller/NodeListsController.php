@@ -451,8 +451,11 @@ class NodeListsController extends AppController{
             array_push($items,$this_data);
 
         }
-		// Sort by node state
-		$sortedNodes = Hash::sort($items, '{s}.state', 'desc');
+		// Sort by node state (up, never, down); stable, so the requested sort stays within each state
+		$sortedNodes = $items;
+		usort($sortedNodes, function($a, $b){
+		    return strcmp((string)$b['state'], (string)$a['state']);
+		});
 	
 		
         //___ FINAL PART ___

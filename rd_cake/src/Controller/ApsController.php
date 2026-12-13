@@ -299,7 +299,7 @@ class ApsController extends AppController {
                 $ap_id                  = $i->id;
                 $modified 	            = $this->_get_timespan(); //Default will be an hour
 
-                $q_e = $this->ApProfileEntries->find()->where(['ApProfileEntries.ap_profile_id' => $ap_profile_id])->all();
+                $q_e = $this->_apOwnEntries($ap_profile_id,$i->id); //Only the SSIDs this AP has (all-AP ones and its own)
                    
                 //Build a lookup table for overrides
                 $override_table = [];
@@ -591,6 +591,16 @@ class ApsController extends AppController {
         $this->viewBuilder()->setOption('serialize', true);    
     }
 
+	//The profile's SSIDs that this AP has: those for all APs (apply_to_all) and those assigned to it (ap_ap_profile_entries)
+	private function _apOwnEntries($ap_profile_id,$ap_id){
+	    $own = $this->fetchTable('ApApProfileEntries')->find()->where(['ApApProfileEntries.ap_id' => $ap_id])->all()->extract('ap_profile_entry_id')->toList();
+	    $or  = [['ApProfileEntries.apply_to_all' => 1]];
+	    if(count($own) > 0){
+	        $or[] = ['ApProfileEntries.id IN' => $own];
+	    }
+	    return $this->ApProfileEntries->find()->where(['ApProfileEntries.ap_profile_id' => $ap_profile_id,'OR' => $or])->all();
+	}
+
 	private function _get_dead_after($ap_profile_id){
 		Configure::load('ApProfiles');
 		$data 		= Configure::read('common_ap_settings'); //Read the defaults
@@ -700,7 +710,7 @@ class ApsController extends AppController {
             }               
         }
         
-        $apProfileEntries   = $this->ApProfileEntries->find()->where(['ApProfileEntries.ap_profile_id' => $ap->ap_profile_id])->all();
+        $apProfileEntries   = $this->_apOwnEntries($ap->ap_profile_id,$ap->id); //Only the SSIDs this AP has
         $array_ssids        = [];
         
         if($apProfileEntries){

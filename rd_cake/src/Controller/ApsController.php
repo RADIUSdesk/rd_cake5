@@ -574,7 +574,10 @@ class ApsController extends AppController {
         $req_q      = $this->request->getQuery();      
        	$cloud_id   = $req_q['cloud_id'];
         $modified   = $this->_get_timespan(); //Default will be an hour     
-        $apId       = $this->request->getQuery('apId');         
+        $apId       = $this->request->getQuery('apId');
+        if(!$this->_in_cloud('Aps',[$apId],'ApProfiles')){
+            return;
+        }         
         $info       = $this->_getInfo($modified,$apId); 
         $this->set([
             'data'          => $info,

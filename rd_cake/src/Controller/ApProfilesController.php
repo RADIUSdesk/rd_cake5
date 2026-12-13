@@ -258,6 +258,10 @@ class ApProfilesController extends AppController {
         $user_id   	= $user['id'];
         $fail_flag 	= false;
         $req_d 		= $this->request->getData();
+        $ids        = isset($req_d['id']) ? [$req_d['id']] : array_column(array_filter($req_d,'is_array'),'id');
+        if(!$this->_in_cloud('ApProfiles',$ids)){
+            return;
+        }
 
 	    if(isset($req_d['id'])){   //Single item delete
     
@@ -986,7 +990,11 @@ class ApProfilesController extends AppController {
         }
 
 		$req_d 		= $this->request->getData();
-		$cloud_id   = $req_d['cloud_id'];
+		//The AP profile must be in the request's cloud; the cloud_id comes from that profile, not from the POST body
+		if(!$this->_in_cloud('ApProfiles',[$req_d['ap_profile_id'] ?? 0])){
+		    return;
+		}
+		$cloud_id   = $this->{'ApProfiles'}->get($req_d['ap_profile_id'])->cloud_id;
 		
 		$check_items = [
 			'apply_firewall_profile',
@@ -1215,7 +1223,14 @@ class ApProfilesController extends AppController {
         if ($this->request->is('post')) {
         
         	$req_d 			= $this->request->getData();
-        	$cloud_id       = $req_d['cloud_id'];
+        	//The exit (and a new AP profile, if sent) must be in the request's cloud; the cloud_id comes from the exit's profile, not from the POST body
+        	if(!$this->_in_cloud('ApProfileExits',[$req_d['id'] ?? 0],'ApProfiles')){
+        	    return;
+        	}
+        	if((isset($req_d['ap_profile_id']))&&(!$this->_in_cloud('ApProfiles',[$req_d['ap_profile_id']]))){
+        	    return;
+        	}
+        	$cloud_id       = $this->fetchTable('ApProfileExits')->find()->contain(['ApProfiles'])->where(['ApProfileExits.id' => $req_d['id']])->first()->ap_profile->cloud_id;
         	$g_check_items 	= [
 				'apply_firewall_profile',
 				'apply_sqm_profile',
@@ -1837,7 +1852,7 @@ class ApProfilesController extends AppController {
     }
        
     public function  apProfileSettingsView(){   
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   //If not a valid user
             return;
         }
@@ -1845,7 +1860,10 @@ class ApProfilesController extends AppController {
         $data 	= [];
         $req_q  = $this->request->getQuery();
 
-        $id = $req_q['ap_profile_id'];         
+        $id = $req_q['ap_profile_id'];
+        if(!$this->_in_cloud('ApProfiles',[$id])){
+            return;
+        }         
         $q  = $this->{'ApProfiles'}->find()->where(['ApProfiles.id' => $id ])->first(); 
         
         if($q){
@@ -1863,12 +1881,15 @@ class ApProfilesController extends AppController {
     
     public function apProfileSettingsEdit(){
     
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   //If not a valid user
             return;
         }
         $user_id    = $user['id'];        
-        $cdata 		= $this->request->getData();      
+        $cdata 		= $this->request->getData();
+        if(!$this->_in_cloud('ApProfiles',[$cdata['ap_profile_id'] ?? null])){
+            return;
+        }      
         $check_items = [
 			'enable_overviews',
 			'enable_alerts'		
@@ -1887,8 +1908,10 @@ class ApProfilesController extends AppController {
         }
          
         if ($this->request->is('post')) {
-            $e = $this->{$this->main_model}->get($cdata['ap_profile_id']);        
-            $this->{$this->main_model}->patchEntity($e, $cdata);
+            $e = $this->{$this->main_model}->get($cdata['ap_profile_id']);
+            //Only the fields of this form (not token, cloud_id, id ...)
+            $p_data = array_intersect_key($cdata, array_flip(['name','enable_overviews','enable_alerts']));        
+            $this->{$this->main_model}->patchEntity($e, $p_data);
             if($this->{$this->main_model}->save($e)){
                 $this->set([
                     'success' => true
@@ -2696,6 +2719,10 @@ class ApProfilesController extends AppController {
         $fail_flag  = false;
 
         $cdata = $this->request->getData();
+        $ids   = isset($cdata['id']) ? [$cdata['id']] : array_column(array_filter($cdata,'is_array'),'id');
+        if(!$this->_in_cloud('Aps',$ids,'ApProfiles')){
+            return;
+        }
 	    if(isset($cdata['id'])){   //Single item delete
             $message  = "Single item ". $cdata['id'];
 

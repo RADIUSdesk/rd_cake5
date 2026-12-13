@@ -3190,11 +3190,21 @@ class ApProfilesController extends AppController {
         }
         
         $this->Aps      = $this->fetchTable('Aps');
+        
+        if(!$this->_in_cloud('ApProfiles',[$this->request->getData('ap_profile_id') ?? 0])){
+            return;
+        }
                
         $tmpName    = $_FILES['csv_file']['tmp_name'];
-        $csvAsArray = array_map('str_getcsv', file($tmpName));        
-        foreach ($csvAsArray as $index => $row) {         
-            if($this->_testCsvRow($row)){    
+        $csvAsArray = array_map('str_getcsv', file($tmpName));
+        $added      = [];   //Report per row (line is 1-based, as in the file)
+        $skipped    = [];        
+        foreach ($csvAsArray as $index => $row) {
+            $valid = $this->_testCsvRow($row);
+            if(!$valid){
+                $skipped[] = ['line' => $index+1, 'name' => $row[0] ?? '', 'mac' => $row[3] ?? '', 'reason' => __('Not a valid row (name, AP hardware, MAC)')];
+            }         
+            if($valid){    
                 $ap_data    = [
                     'ap_profile_id' => $this->request->getData('ap_profile_id'),
                     'name'          => $row[0],
@@ -3205,13 +3215,21 @@ class ApProfilesController extends AppController {
                 $ap_e  = $this->{'Aps'}->newEntity($ap_data);
                 if($this->{'Aps'}->save($ap_e)){      
                     $this->_ssidOverrides($ap_e,$row);
-                    $this->_radioSettings($ap_e,$row);                
+                    $this->_radioSettings($ap_e,$row);
+                    $added[] = ['line' => $index+1, 'id' => $ap_e->id, 'name' => $row[0], 'mac' => $row[3]];                
+                }else{
+                    $reasons = [];
+                    foreach($ap_e->getErrors() as $field => $errs){
+                        $reasons[] = $field.': '.implode(', ', (array)$errs);
+                    }
+                    $skipped[] = ['line' => $index+1, 'name' => $row[0], 'mac' => $row[3], 'reason' => implode('; ', $reasons)];
                 }                                   
             }        
         }
     
         $this->set([
-            'success' => true
+            'success'   => true,
+            'data'      => ['added' => $added, 'skipped' => $skipped]
         ]);
         $this->viewBuilder()->setOption('serialize', true);      
     }

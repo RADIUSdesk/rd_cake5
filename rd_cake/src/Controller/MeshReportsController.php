@@ -1871,7 +1871,7 @@ class MeshReportsController extends AppController {
             if($ent_node){  
                 $ent_node->reboot_flag = !$ent_node->reboot_flag;
                 if($this->{'Nodes'}->save($ent_node)){
-                    if ($cfg['enable_realtime']){
+                    if (($cfg['enable_realtime'])&&($ent_node->reboot_flag)){ //Not when this cancels a pending restart
                         //Talk to MQTT Broker
                         $data = $this->_get_node_mac_mesh_id($node_id);
 
@@ -1879,7 +1879,7 @@ class MeshReportsController extends AppController {
                             'node_id' => $node_id,
                             'mac'  => strtoupper($data['mac']),
                             'mesh_id' => strtoupper($data['ssid']),
-                            'cmd_id' => $nodeActionEntity->id,
+                            'cmd_id' => 0, //A restart is the reboot_flag; there is no node_actions row
                             'cmd' => 'reboot',
                         ];
                         

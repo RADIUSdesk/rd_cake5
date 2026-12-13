@@ -2834,14 +2834,14 @@ class MeshesController extends AppController{
             $ent_node = $this->{'Nodes'}->find()->where(['Nodes.id' => $req_d['id']])->first();
             if($ent_node){
                 $this->{'Nodes'}->delete($ent_node);
-                $this->{'NodeNeighbors'}->deleteAll(['NodeNeighbor.neighbor_id' => $req_d['id']]);
+                $this->{'NodeNeighbors'}->deleteAll(['NodeNeighbors.neighbor_id' => $req_d['id']]);
             }
         }else{                          //Assume multiple item delete
             foreach($req_d as $d){       
                 $ent_node = $this->{'Nodes'}->find()->where(['Nodes.id' => $d['id']])->first();
                 if($ent_node){
                     $this->{'Nodes'}->delete($ent_node);
-                    $this->{'NodeNeighbors'}->deleteAll(['NodeNeighbor.neighbor_id' => $d['id']]);
+                    $this->{'NodeNeighbors'}->deleteAll(['NodeNeighbors.neighbor_id' => $d['id']]);
                 }
             }
         }  

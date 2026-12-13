@@ -506,6 +506,10 @@ class WifiChartsController extends AppController{
 
         //==== MacAliases.mac ====
         $mac_address_id = $this->_findMacAddressId($this->request->getData('mac'));
+        if((!$mac_address_id)&&(($this->request->getData('mac') ?? '') === '')){
+            $this->JsonErrors->errorMessage(__('A MAC address is required'));
+            return;
+        }
         if(!$mac_address_id){
             //An unknown MAC has no alias to remove; to add one, add the MAC first (as edit-mac-block does)
             if(isset($post_data['remove_alias'])&&($post_data['remove_alias']!== 'null')){
@@ -1393,6 +1397,9 @@ class WifiChartsController extends AppController{
     }
     
     private function _findMacAddressId($mac){ 
+        if(($mac === null)||($mac === '')){ //No MAC sent (e.g. usage-for-ssid for a whole SSID)
+            return null;
+        }
         $macAddress = $this->MacAddresses->find()->where(['MacAddresses.mac' => $mac])->first();
         if($macAddress){
             return $macAddress->id;

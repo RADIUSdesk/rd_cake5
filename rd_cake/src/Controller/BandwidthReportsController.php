@@ -615,6 +615,10 @@ class BandwidthReportsController extends AppController{
                 }                
                             
             }
+        }
+        if($this->base_search_no_mac === false){ //No (known) AP sent: match nothing instead of a 500
+            $where_clause = [['ap_id' => 0]];
+            $this->base_search_no_mac = $this->base_search_no_protocol = $where_clause;
         }  
         return $where_clause;
     }

@@ -89,6 +89,37 @@ class AppController extends Controller
         return $rbaAllowed;
     }
     
+    //Dec 2026 -- Check that every record (by id) belongs to the cloud of the request.
+    //$cloudPath is the association whose cloud_id counts (e.g. 'Realms' for a RealmVlan) or null for the model's own cloud_id.
+    //Sets a failure reply and returns false when one of them does not.
+    protected function _in_cloud($model, $ids, $cloudPath = null){
+
+        $cloud_id = $this->request->getData('cloud_id') ?? $this->request->getQuery('cloud_id') ?? $this->request->getQuery('settings_cloud_id');
+        $ids      = array_values(array_unique(array_filter((array)$ids, function($i){ return ($i !== null)&&($i !== ''); })));
+        if(count($ids) == 0){
+            return true;
+        }
+        $ok = false;
+        if($cloud_id){
+            $table  = $this->fetchTable($model);
+            $query  = $table->find()->where([$model.'.id IN' => $ids]);
+            $field  = $model.'.cloud_id';
+            if($cloudPath){
+                $query->contain([$cloudPath]);
+                $field = $cloudPath.'.cloud_id';
+            }
+            $ok = ($query->where([$field => $cloud_id])->count() == count($ids));
+        }
+        if(!$ok){
+            $this->set([
+                'success' => false,
+                'message' => __('Not enough rights for action')
+            ]);
+            $this->viewBuilder()->setOption('serialize', true);
+        }
+        return $ok;
+    }
+
     public function beforeRender(EventInterface $event)
     {
         parent::beforeRender($event);

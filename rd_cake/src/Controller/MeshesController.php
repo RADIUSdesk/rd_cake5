@@ -242,7 +242,15 @@ class MeshesController extends AppController{
 		if (!$this->request->is('post')) {
 			throw new MethodNotAllowedException();
 		}
+		$user = $this->_ap_right_check();
+        if(!$user){
+            return;
+        }
 		$req_d 		= $this->request->getData();
+		$ids        = isset($req_d['id']) ? [$req_d['id']] : array_column(array_filter($req_d,'is_array'),'id');
+		if(!$this->_in_cloud('Meshes',$ids)){
+		    return;
+		}
 	    if(isset($req_d['id'])){ 
             $message 	= "Single item ".$req_d['id'];
             $entity     = $this->{$this->main_model}->get($req_d['id']); 
@@ -262,13 +270,16 @@ class MeshesController extends AppController{
 	
 	public function view(){
 		   
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   
             return;
         }
 
         $data   = [];
-        $id     = $this->request->getQuery('id');      
+        $id     = $this->request->getQuery('id');
+        if(!$this->_in_cloud('Meshes',[$id])){
+            return;
+        }      
         $q_m    =  $this->{'Meshes'}->find()->where(['Meshes.id' => $id ])->first();
         if($q_m){
             $data = $q_m->toArray();
@@ -646,13 +657,16 @@ class MeshesController extends AppController{
     //======= MESH settings =======
 	public function meshSettingsView(){
 	
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   
             return;
         }
         
         $req_q = $this->request->getQuery();
-        $id    = $req_q['mesh_id'];    
+        $id    = $req_q['mesh_id'];
+        if(!$this->_in_cloud('Meshes',[$id])){
+            return;
+        }    
         $data  = Configure::read('mesh_settings'); //Read the defaults    
         $this->MeshSettings       = $this->fetchTable('MeshSettings');
         
@@ -725,12 +739,15 @@ class MeshesController extends AppController{
     
     public function meshSettingsEdit(){
              
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   
             return;
         }
 
         $req_d = $this->request->getData();
+        if(!$this->_in_cloud('Meshes',[$req_d['mesh_id'] ?? null])){
+            return;
+        }
 
         if ($this->request->is('post')) {
 
@@ -782,18 +799,25 @@ class MeshesController extends AppController{
     
     public function meshGeneralEdit(){
     
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if(!$user){   
             return;
         }
              
         $req_d = $this->request->getData();
+        if(!$this->_in_cloud('Meshes',[$req_d['mesh_id'] ?? null])){
+            return;
+        }
         
         //TreeTag we now use network_id
         if(isset($req_d['network_id'])){
             $network_id     = $req_d['network_id']; //Will be in format Network_<id>
             $tree_tag_id    =  preg_replace('/^(\w+)_/', '', $network_id);//Then we use that value to populate the tree tag
             $req_d['tree_tag_id'] = $tree_tag_id;
+            //Only a network (via its site) of this cloud
+            if(($tree_tag_id !== '')&&(!$this->_in_cloud('Networks',[$tree_tag_id],'Sites'))){
+                return;
+            }
         }
         
         $check_items = [

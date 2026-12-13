@@ -160,7 +160,7 @@ class MeshReportsController extends AppController {
     
     public function overview(){
 
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if (!$user) {   //If not a valid user
             return;
         }
@@ -173,6 +173,9 @@ class MeshReportsController extends AppController {
                 'success' => false
             ]);
             $this->viewBuilder()->setOption('serialize', true);
+            return;
+        }
+        if(!$this->_in_cloud('Meshes',[$req_q['mesh_id']])){
             return;
         }
 
@@ -1845,8 +1848,13 @@ class MeshReportsController extends AppController {
 
     public function restartNodes(){
 
-        $user = $this->Aa->user_for_token($this);
+        $user = $this->_ap_right_check();
         if (!$user) {   //If not a valid user
+            return;
+        }
+        
+        $nodes = $this->request->getData('nodes') ?? [];
+        if(!$this->_in_cloud('Nodes',array_column($nodes,'id'),'Meshes')){
             return;
         }
 

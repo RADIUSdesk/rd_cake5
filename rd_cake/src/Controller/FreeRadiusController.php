@@ -476,7 +476,7 @@ class FreeRadiusController extends AppController {
 
         $items['request']['username']   = $username;
         $items['request']['password']   = $pwd;
-        exec("perl " . $this->radscenario . " $username $pwd",$output);
+        exec("perl " . escapeshellarg($this->radscenario) . " " . escapeshellarg((string)$username) . " " . escapeshellarg((string)$pwd),$output);
 
         $send_flag      = false;
         $receive_flag   = false;

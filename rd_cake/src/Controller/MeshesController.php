@@ -1288,7 +1288,9 @@ class MeshesController extends AppController{
             if($entity){
             	if($entity->type == 'captive_portal'){
             		$nasidentifier 	= 'mcp_'.$entity->id;         		
-            		$this->{'DynamicClients'}->deleteAll(['DynamicClients.nasidentifier' => $nasidentifier,'DynamicClients.cloud_id' => $cloud_id]);
+            		foreach($this->{'DynamicClients'}->find()->where(['DynamicClients.nasidentifier' => $nasidentifier,'DynamicClients.cloud_id' => $cloud_id])->all() as $ent_dc){
+            			$this->{'DynamicClients'}->delete($ent_dc); //Entity delete so its DynamicClientRealms go too
+            		}
             		$this->{'DynamicPairs'}->deleteAll(['DynamicPairs.name' => 'nasid','DynamicPairs.value' => $nasidentifier]);
             	}
             	$this->{'MeshExits'}->delete($entity);
@@ -1298,7 +1300,9 @@ class MeshesController extends AppController{
                 $entity     = $this->{'MeshExits'}->get($d['id']);
                 if($entity->type == 'captive_portal'){
             		$nasidentifier 	= 'mcp_'.$entity->id;         		
-            		$this->{'DynamicClients'}->deleteAll(['DynamicClients.nasidentifier' => $nasidentifier,'DynamicClients.cloud_id' => $cloud_id]);
+            		foreach($this->{'DynamicClients'}->find()->where(['DynamicClients.nasidentifier' => $nasidentifier,'DynamicClients.cloud_id' => $cloud_id])->all() as $ent_dc){
+            			$this->{'DynamicClients'}->delete($ent_dc); //Entity delete so its DynamicClientRealms go too
+            		}
             		$this->{'DynamicPairs'}->deleteAll(['DynamicPairs.name' => 'nasid','DynamicPairs.value' => $nasidentifier]);
             	} 
                 $this->{'MeshExits'}->delete($entity);

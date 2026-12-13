@@ -104,9 +104,9 @@ class MeshesController extends AppController{
         $page = 1;
         $offset = 0;
         if (null !== $this->request->getQuery('limit')) {
-            $limit = $this->request->getQuery('limit');
-            $page = $this->request->getQuery('page');
-            $offset = $this->request->getQuery('start');
+            $limit = (int)$this->request->getQuery('limit');
+            $page = (int)($this->request->getQuery('page') ?? 1);
+            $offset = (int)($this->request->getQuery('start') ?? 0);
         }
 
         $query->page($page);

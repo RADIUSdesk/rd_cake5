@@ -163,8 +163,12 @@ class TopUpsController extends AppController{
             if(isset($req_q['columns'])){
                 $columns = json_decode($req_q['columns']);
                 foreach($columns as $c){
-                    $column_name = $c->name;                   
-                   	array_push($csv_line,$i->{$column_name});  
+                    $column_name = $c->name;
+                    $value       = $i->{$column_name};
+                    if($column_name == 'permanent_user'){ //The owner (an entity): write its username
+                        $value = $i->permanent_user ? $i->permanent_user->username : '';
+                    }                   
+                   	array_push($csv_line,$value);  
 
                 }
                 array_push($data,$csv_line);
@@ -244,8 +248,14 @@ class TopUpsController extends AppController{
         $this->_addOrEdit('add');          
     }
     
-    public function edit(){ 
-        $this->_addOrEdit('edit'); 
+    public function edit(){
+        //Blocked for now (Dirk, 2026-12-13): an edit applied the top-up a second time.
+        //Delete the top-up and add a new one instead.
+        $this->set([
+            'success'   => false,
+            'message'   => __('Editing a top-up is not supported; delete it and add a new one')
+        ]);
+        $this->viewBuilder()->setOption('serialize', true); 
     }
      
     private function _addOrEdit($type= 'add') {

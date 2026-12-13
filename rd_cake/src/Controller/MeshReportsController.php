@@ -1813,6 +1813,11 @@ class MeshReportsController extends AppController {
 
 				}
 				array_push($hist_day,0);
+				//A day has 1440 minutes: scale when the histories add up to more
+				if(($node_up_mins + $node_dwn_mins) > 1440){
+					$node_up_mins  = (int)round($node_up_mins * 1440 / ($node_up_mins + $node_dwn_mins));
+					$node_dwn_mins = 1440 - $node_up_mins;
+				}
 				array_push($hist_pct, $node_up_mins);
 				array_push($hist_pct, $node_dwn_mins);
 			} else {

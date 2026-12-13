@@ -1128,7 +1128,7 @@ class ApProfilesController extends AppController {
 			    $ent_cp = $this->ApProfileExitCaptivePortals->newEntity($req_d);
 			    
 			    if(!($this->ApProfileExitCaptivePortals->save($ent_cp))){
-                    $this->{'ApProfileExits'}->delete($entity);
+                    $this->{'ApProfileExits'}->delete($exitEntity);
                     $message = __('Could not update item');
                     $this->JsonErrors->entityErros($ent_cp,$message); 
                     return;

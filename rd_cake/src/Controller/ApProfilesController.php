@@ -280,7 +280,7 @@ class ApProfilesController extends AppController {
 
 	    if(isset($req_d['id'])){   //Single item delete
     
-            $entity     = $this->{$this->main_model}->get($this->$req_d['id']);   
+            $entity     = $this->{$this->main_model}->get($req_d['id']);   
             $this->{$this->main_model}->delete($entity);
 
    
@@ -1271,12 +1271,12 @@ class ApProfilesController extends AppController {
             if($this->request->getData('type') == 'openvpn_bridge'){
                 
                 //We will only do the following if the selected OpenvpnServer changed
-                $q_exit             = $this->ApProfileExits->find()->where(['ApProfileExits' => $this->request->getData('id')]);
+                $q_exit             = $this->ApProfileExits->find()->where(['ApProfileExits.id' => $this->request->getData('id')])->first();
                 $current_server_id  = $q_exit->openvpn_server_id;
                 $server_id          = $this->request->getData('openvpn_server_id');
                 $ap_profile_exit_id = $this->request->getData('id');
                 
-                if($current_server_id !== $server_id){
+                if((int)$current_server_id !== (int)$server_id){
                     //Update current list 
                     $current_aps = $this->OpenvpnServerClients->find()->where([
                         'OpenvpnServerClients.openvpn_server_id'     => $current_server_id,
@@ -1301,13 +1301,9 @@ class ApProfilesController extends AppController {
                             }
                         }      
                         //Update the record
-                        $d_apdate                       = [];
-                        $d_update['id']                 = $ap->id;
-                        $d_update['openvpn_server_id']  = $server_id;
-                        $d_update['ip_address']         = $next_ip;
-
-                        $dUpdateEntity = $this->OpenvpnServerClients->newEntity($d_apdate);
-                        $this->OpenvpnServerClients->save($dUpdateEntity);
+                        $ap->openvpn_server_id  = $server_id;
+                        $ap->ip_address         = $next_ip;
+                        $this->OpenvpnServerClients->save($ap);
                     }          
                 }            
             }

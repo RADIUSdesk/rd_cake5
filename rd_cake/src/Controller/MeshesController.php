@@ -1857,7 +1857,7 @@ class MeshesController extends AppController{
 		        if(isset($req_q['lng'])){
 		            $this->{'Nodes'}->patchEntity($ent,['lat' => $req_q['lat'],'lon' => $req_q['lng']]);
 		        }else{
-		            $this->{'Nodes'}->patchEntity($ent,['lat' => $req_q['lat'],'lon' => $req_qy['lon']]);
+		            $this->{'Nodes'}->patchEntity($ent,['lat' => $req_q['lat'],'lon' => $req_q['lon']]);
 		        }
 		        $this->{'Nodes'}->save($ent);
 		    }

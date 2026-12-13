@@ -1040,7 +1040,7 @@ class MeshesController extends AppController{
                     $dc_data['realm_list'] = ""; //Prime it
                     if (array_key_exists('realm_ids', $req_d)) {
                     	if(is_string($req_d['realm_ids'])){ //Modern = string (with commas)
-                    		$dc_data['realm_list'];
+                    		$dc_data['realm_list'] = ($req_d['realm_ids'] === 'null') ? '' : $req_d['realm_ids'];
                     	}else{ //Classic does it different
 		                    foreach($req_d['realm_ids'] as $r){
 		                        if($count == 0){

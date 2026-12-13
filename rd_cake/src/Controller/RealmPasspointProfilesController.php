@@ -41,7 +41,10 @@ class RealmPasspointProfilesController extends AppController{
         
         $req_q      = $this->request->getQuery(); //q_data is the query data
         
-        $realm_id   = $req_q['realm_id'];
+        $realm_id   = $req_q['realm_id'] ?? 0;
+        if(!$this->_in_cloud('Realms',[$realm_id])){
+            return;
+        }
         
         $entity = $this->{$this->main_model}->find()
             ->where(['RealmPasspointProfiles.realm_id' => $realm_id])
@@ -67,7 +70,10 @@ class RealmPasspointProfilesController extends AppController{
        
         if ($this->request->is('post')) {         
         	$req_d	    = $this->request->getData();
-        	$realm_id   = $req_d['realm_id'];
+        	$realm_id   = $req_d['realm_id'] ?? 0;
+        	if(!$this->_in_cloud('Realms',[$realm_id])){
+        	    return;
+        	}
         	
         	$entity = $this->{$this->main_model}->find()->where(['RealmPasspointProfiles.realm_id' => $realm_id])->first();
         	if($entity){      	

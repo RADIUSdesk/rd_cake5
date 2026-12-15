@@ -861,8 +861,8 @@ class PermanentUsersController extends AppController{
     	$user = $this->_ap_right_check();
         if(!$user){
             return;
-        } 
-        
+        }
+               
         $req_d		= $this->request->getData();
        
         //---Set Realm related things---               
@@ -919,7 +919,16 @@ class PermanentUsersController extends AppController{
         } catch (RecordNotFoundException $e) {
             throw new NotFoundException('Entity not found');
         }
-              
+        
+        //=== Dec 2026 ====
+        if($user['group_name'] == Configure::read('group.ap')){        
+            if($entity->admin_state  == 'terminated'){
+                $message = __('Edit Not allowed on **terminated** users');
+                $this->JsonErrors->errorMessage($message);
+                return;          
+            }        
+        }
+                   
         if($req_d['always_active'] == 0){
         
             //Set the date and time
@@ -1053,6 +1062,17 @@ class PermanentUsersController extends AppController{
         $req_d['country_id']  = $country;
 
         $entity = $this->{$this->main_model}->get($req_d['id']);
+        
+        //=== Dec 2026 ====
+        if($user['group_name'] == Configure::read('group.ap')){        
+            if($entity->admin_state  == 'terminated'){
+                $message = __('Edit Not allowed on **terminated** users');
+                $this->JsonErrors->errorMessage($message);
+                return;          
+            }        
+        }
+        
+        
         $this->{$this->main_model}->patchEntity($entity, $req_d);
         
         //--May 2026 Add an audit log --

@@ -241,6 +241,25 @@ class TopUpsController extends AppController{
    
     public function add(){
     
+        $user = $this->Aa->user_for_token_with_cloud();
+        if(!$user){
+            return;
+        }
+                
+        //=== Dec 2026 ====
+        if($user['group_name'] == Configure::read('group.ap')){ 
+        
+            $pu_id = $this->request->getData('permanent_user_id');      
+            $e_pu  = $this->PermanentUsers->find()->where(['PermanentUsers.id' => $pu_id])->first();
+               
+            if($e_pu && $e_pu->admin_state  == 'terminated'){
+                $message = __('Top-Ups NOT allowed on **terminated** users');
+                $this->JsonErrors->errorMessage($message);
+                return;          
+            }        
+        }
+        //=== END Dec 2026 ====
+         
     	$this->set([
             'success'       => true
         ]);
